@@ -1,0 +1,174 @@
+import { Router } from 'express';
+import pool from '../config/database.js';
+
+export const especialidadesRouter = Router();
+export const atendimentosRouter = Router();
+
+especialidadesRouter.get('/', async (_req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT id, nome, descricao FROM especialidades ORDER BY nome ASC');
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+especialidadesRouter.post('/', async (req, res, next) => {
+  try {
+    const { nome, descricao } = req.body;
+    if (!nome || !descricao) {
+      return res.status(400).json({ erro: 'Informe nome e descricao da especialidade.' });
+    }
+    const [result] = await pool.query('INSERT INTO especialidades (nome, descricao) VALUES (?, ?)', [
+      nome,
+      descricao,
+    ]);
+    const [rows] = await pool.query('SELECT id, nome, descricao FROM especialidades WHERE id = ?', [
+      result.insertId,
+    ]);
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+atendimentosRouter.get('/', async (req, res, next) => {
+  try {
+    const conditions = [];
+    const params = [];
+
+    if (req.query.ubs_id) {
+      conditions.push('a.ubs_id = ?');
+      params.push(Number(req.query.ubs_id));
+    }
+    if (req.query.q && String(req.query.q).trim() !== '') {
+      conditions.push('(e.nome LIKE ? OR e.descricao LIKE ?)');
+      const like = `%${String(req.query.q).trim()}%`;
+      params.push(like, like);
+    }
+
+    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [rows] = await pool.query(
+      `SELECT
+        a.id, a.ubs_id, a.especialidade_id,
+        a.seg, a.ter, a.qua, a.qui, a.sex, a.sab, a.dom,
+        e.nome AS especialidade_nome,
+        e.descricao AS especialidade_descricao
+       FROM atendimentos_ubs a
+       INNER JOIN especialidades e ON e.id = a.especialidade_id
+       ${whereSql}
+       ORDER BY a.id ASC`,
+      params
+    );
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+atendimentosRouter.post('/', async (req, res, next) => {
+  try {
+    const body = req.body;
+    const ubsId = Number(body.ubs_id || 1);
+    const espId = Number(body.especialidade_id || 0);
+
+    if (espId <= 0) {
+      return res.status(400).json({ erro: 'especialidade_id é obrigatório.' });
+    }
+
+    const days = [
+      body.seg ? 1 : 0,
+      body.ter ? 1 : 0,
+      body.qua ? 1 : 0,
+      body.qui ? 1 : 0,
+      body.sex ? 1 : 0,
+      body.sab ? 1 : 0,
+      body.dom ? 1 : 0,
+    ];
+
+    const [existing] = await pool.query(
+      'SELECT id FROM atendimentos_ubs WHERE ubs_id = ? AND especialidade_id = ?',
+      [ubsId, espId]
+    );
+
+    let targetId;
+    let statusCode;
+
+    if (existing.length > 0) {
+      targetId = existing[0].id;
+      statusCode = 200;
+      await pool.query(
+        'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ? WHERE id = ?',
+        [...days, targetId]
+      );
+    } else {
+      statusCode = 201;
+      const [result] = await pool.query(
+        'INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [ubsId, espId, ...days]
+      );
+      targetId = result.insertId;
+    }
+
+    const [rows] = await pool.query(
+      `SELECT a.*, e.nome AS especialidade_nome, e.descricao AS especialidade_descricao
+       FROM atendimentos_ubs a
+       INNER JOIN especialidades e ON e.id = a.especialidade_id
+       WHERE a.id = ?`,
+      [targetId]
+    );
+    res.status(statusCode).json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+atendimentosRouter.put('/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const [existing] = await pool.query('SELECT * FROM atendimentos_ubs WHERE id = ?', [id]);
+    if (existing.length === 0) {
+      return res.status(404).json({ erro: 'Atendimento não encontrado.' });
+    }
+    const atual = existing[0];
+    const body = req.body;
+
+    await pool.query(
+      'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ? WHERE id = ?',
+      [
+        body.seg !== undefined ? (body.seg ? 1 : 0) : Number(atual.seg),
+        body.ter !== undefined ? (body.ter ? 1 : 0) : Number(atual.ter),
+        body.qua !== undefined ? (body.qua ? 1 : 0) : Number(atual.qua),
+        body.qui !== undefined ? (body.qui ? 1 : 0) : Number(atual.qui),
+        body.sex !== undefined ? (body.sex ? 1 : 0) : Number(atual.sex),
+        body.sab !== undefined ? (body.sab ? 1 : 0) : Number(atual.sab),
+        body.dom !== undefined ? (body.dom ? 1 : 0) : Number(atual.dom),
+        id,
+      ]
+    );
+
+    const [rows] = await pool.query(
+      `SELECT a.*, e.nome AS especialidade_nome, e.descricao AS especialidade_descricao
+       FROM atendimentos_ubs a
+       INNER JOIN especialidades e ON e.id = a.especialidade_id
+       WHERE a.id = ?`,
+      [id]
+    );
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+atendimentosRouter.delete('/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const [result] = await pool.query('DELETE FROM atendimentos_ubs WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'Atendimento não encontrado.' });
+    }
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});

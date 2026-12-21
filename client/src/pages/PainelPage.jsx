@@ -1,0 +1,269 @@
+import {
+  ArrowRight,
+  Calendar,
+  ChevronRight,
+  Megaphone,
+  Pill,
+  Syringe,
+  Users,
+} from 'lucide-react';
+
+export default function PainelPage({
+  onNavigate,
+  campanhas,
+  atendimentos,
+  vacinas,
+  medicamentos,
+}) {
+  const campanhasAtivas = campanhas.filter((c) => Number(c.publicada) === 1).length;
+  const vacinasDisponiveis = vacinas.filter((v) => Number(v.disponivel) === 1).length;
+  const medsDisponiveis = medicamentos.filter(
+    (m) => (m.status || '').toLowerCase() === 'disponível'
+  ).length;
+
+  const compromissos = [
+    ...campanhas.slice(0, 2).map((c) => ({
+      title: c.titulo,
+      sub: c.data_inicio ? `${c.data_inicio}${c.data_fim ? ` – ${c.data_fim}` : ''}` : c.localizacao,
+      badge: 'Campanha',
+      badgeClass: 'badge-blue',
+      iconBg: 'var(--blue-soft)',
+      iconColor: 'var(--blue-primary)',
+      Icon: Syringe,
+      tab: 'campanhas',
+    })),
+    ...atendimentos.slice(0, 2).map((a) => ({
+      title: a.especialidade_nome || 'Atendimento',
+      sub: a.especialidade_descricao || 'Especialidade ativa na unidade',
+      badge: 'Atendimentos',
+      badgeClass: 'badge-green',
+      iconBg: 'var(--green-soft)',
+      iconColor: 'var(--green-primary)',
+      Icon: Calendar,
+      tab: 'agenda',
+    })),
+    ...medicamentos.slice(0, 1).map((m) => ({
+      title: m.nome_comercial,
+      sub: m.lote_validade || m.status || 'Farmácia Básica',
+      badge: 'Medicamentos',
+      badgeClass: 'badge-orange',
+      iconBg: 'var(--orange-soft)',
+      iconColor: 'var(--orange-primary)',
+      Icon: Pill,
+      tab: 'medicamentos',
+    })),
+  ].slice(0, 4);
+
+  return (
+    <>
+      {/* 4 Action Cards */}
+      <section className="action-grid">
+        <div className="action-card theme-green">
+          <div>
+            <div className="icon-circle green">
+              <Megaphone size={22} />
+            </div>
+            <h3>Campanhas</h3>
+            <p>Adicione e gerencie suas campanhas de saúde.</p>
+          </div>
+          <button
+            type="button"
+            className="btn-pill btn-green full-between"
+            onClick={() => onNavigate('campanhas')}
+          >
+            <span>Adicionar campanha</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+
+        <div className="action-card theme-purple">
+          <div>
+            <div className="icon-circle purple">
+              <Calendar size={22} />
+            </div>
+            <h3>Agenda</h3>
+            <p>Organize e acompanhe os atendimentos.</p>
+          </div>
+          <button
+            type="button"
+            className="btn-pill btn-purple full-between"
+            onClick={() => onNavigate('agenda')}
+          >
+            <span>Ver agenda</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+
+        <div className="action-card theme-blue">
+          <div>
+            <div className="icon-circle blue">
+              <Syringe size={22} />
+            </div>
+            <h3>Vacinação</h3>
+            <p>Gerencie as vacinas disponíveis e aplicadas.</p>
+          </div>
+          <button
+            type="button"
+            className="btn-pill btn-blue full-between"
+            onClick={() => onNavigate('vacinas')}
+          >
+            <span>Gerenciar vacinas</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+
+        <div className="action-card theme-orange">
+          <div>
+            <div className="icon-circle orange">
+              <Pill size={22} />
+            </div>
+            <h3>Medicamentos</h3>
+            <p>Adicione e gerencie os detalhes dos medicamentos.</p>
+          </div>
+          <button
+            type="button"
+            className="btn-pill btn-orange full-between"
+            onClick={() => onNavigate('medicamentos')}
+          >
+            <span>Adicionar medicamento</span>
+            <ArrowRight size={17} />
+          </button>
+        </div>
+      </section>
+
+      {/* Lower 2-Column Section */}
+      <section className="dashboard-lower">
+        {/* Resumo do dia */}
+        <div className="card">
+          <div className="section-header-row">
+            <h2 className="section-title">Resumo do dia</h2>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => onNavigate('agenda')}
+            >
+              <span>Ver detalhes</span>
+              <ArrowRight size={15} />
+            </button>
+          </div>
+
+          <div className="stats-4-grid">
+            <div className="stat-tile green">
+              <div className="stat-icon-sm icon-circle green">
+                <Calendar size={16} />
+              </div>
+              <div className="stat-number">{atendimentos.length}</div>
+              <div className="stat-label">Especialidades na agenda</div>
+              <div className="stat-trend" style={{ color: 'var(--green-primary)' }}>
+                {atendimentos.length > 0 ? '↑ Ativas na unidade' : '— Sem registros'}
+              </div>
+            </div>
+
+            <div className="stat-tile blue">
+              <div className="stat-icon-sm icon-circle blue">
+                <Syringe size={16} />
+              </div>
+              <div className="stat-number">{vacinasDisponiveis}</div>
+              <div className="stat-label">Vacinas disponíveis</div>
+              <div className="stat-trend" style={{ color: 'var(--blue-primary)' }}>
+                {vacinas.length} cadastradas no total
+              </div>
+            </div>
+
+            <div className="stat-tile purple">
+              <div className="stat-icon-sm icon-circle purple">
+                <Megaphone size={16} />
+              </div>
+              <div className="stat-number">{campanhasAtivas}</div>
+              <div className="stat-label">Campanhas ativas</div>
+              <div className="stat-trend" style={{ color: 'var(--text-muted)' }}>
+                {campanhas.length} no total
+              </div>
+            </div>
+
+            <div className="stat-tile orange">
+              <div className="stat-icon-sm icon-circle orange">
+                <Pill size={16} />
+              </div>
+              <div className="stat-number">{medicamentos.length}</div>
+              <div className="stat-label">Medicamentos registrados</div>
+              <div className="stat-trend" style={{ color: 'var(--orange-primary)' }}>
+                {medsDisponiveis} disponíveis
+              </div>
+            </div>
+          </div>
+
+          <div className="mission-banner">
+            <div className="icon-circle green" style={{ width: 40, height: 40, background: '#fff' }}>
+              <Users size={19} />
+            </div>
+            <div>
+              <div className="mission-banner-title">
+                Nossa missão é cuidar de pessoas e promover saúde para toda a comunidade.
+              </div>
+              <div className="mission-banner-sub">
+                Continue fazendo a diferença, todos os dias!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Próximos compromissos */}
+        <div className="card">
+          <div className="section-header-row">
+            <h2 className="section-title">Próximos compromissos</h2>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => onNavigate('campanhas')}
+            >
+              <span>Ver todos</span>
+              <ArrowRight size={15} />
+            </button>
+          </div>
+
+          {compromissos.length === 0 ? (
+            <div style={{ padding: '28px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.5 }}>
+              Nenhum registro cadastrado ainda. Utilize os cards acima para adicionar campanhas, especialidades ou medicamentos.
+            </div>
+          ) : (
+            <div className="commitments-list">
+              {compromissos.map((item, idx) => {
+                const IconComp = item.Icon;
+                return (
+                  <div
+                    key={idx}
+                    className="commitment-row"
+                    onClick={() => onNavigate(item.tab)}
+                  >
+                    <div className="commitment-left">
+                      <div
+                        className="icon-circle"
+                        style={{
+                          width: 38,
+                          height: 38,
+                          background: item.iconBg,
+                          color: item.iconColor,
+                        }}
+                      >
+                        <IconComp size={17} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="commitment-title">{item.title}</div>
+                        <div className="commitment-sub">{item.sub}</div>
+                      </div>
+                    </div>
+                    <div className="commitment-right">
+                      <span className={`badge ${item.badgeClass}`}>{item.badge}</span>
+                      <ChevronRight size={16} color="#8c968f" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
