@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  ImagePlus,
   MapPin,
   Megaphone,
   Pencil,
   Plus,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import Modal from '../components/Modal';
 import { api } from '../services/api';
@@ -18,8 +20,41 @@ const EMPTY_FORM = {
   localizacao: 'UBS Santa Luzia',
   data_inicio: '',
   data_fim: '',
+  imagem_url: '',
   publicada: true,
 };
+
+function fileToCompressedDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result));
+      img.onload = () => {
+        const maxDim = 1200;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify }) {
   const [search, setSearch] = useState('');
@@ -63,9 +98,23 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
       localizacao: camp.localizacao || 'UBS Santa Luzia',
       data_inicio: camp.data_inicio || '',
       data_fim: camp.data_fim || '',
+      imagem_url: camp.imagem_url || '',
       publicada: Number(camp.publicada) === 1,
     });
     setModalOpen(true);
+  }
+
+  async function handleImageChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await fileToCompressedDataUrl(file);
+      setForm((prev) => ({ ...prev, imagem_url: dataUrl }));
+    } catch (err) {
+      notify(err.message || 'Erro ao processar imagem.');
+    } finally {
+      e.target.value = '';
+    }
   }
 
   async function handleSubmit(e) {
@@ -80,6 +129,7 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
         localizacao: form.localizacao.trim() || 'UBS Santa Luzia',
         data_inicio: form.data_inicio.trim() || null,
         data_fim: form.data_fim.trim() || null,
+        imagem_url: form.imagem_url || null,
         publicada: form.publicada ? 1 : 0,
       };
       if (editing) {
@@ -198,6 +248,29 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
             return (
               <article key={camp.id} className="item-card">
                 <div>
+                  {camp.imagem_url && (
+                    <div
+                      style={{
+                        marginBottom: 14,
+                        borderRadius: 14,
+                        overflow: 'hidden',
+                        border: '1px solid var(--border)',
+                        maxHeight: 190,
+                        background: 'var(--surface-muted)',
+                      }}
+                    >
+                      <img
+                        src={camp.imagem_url}
+                        alt={camp.titulo}
+                        style={{
+                          width: '100%',
+                          height: 180,
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                    </div>
+                  )}
                   <div className="item-card-head">
                     <div className="item-card-head-left">
                       <div className={`icon-square ${isAtiva ? 'green' : 'purple'}`}>
@@ -327,6 +400,82 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
               onChange={(e) => setForm({ ...form, data_fim: e.target.value })}
               placeholder="Ex.: 30/06/2025"
             />
+          </div>
+
+          <div className="form-field full">
+            <label>Imagem da campanha</label>
+            {form.imagem_url ? (
+              <div
+                style={{
+                  position: 'relative',
+                  borderRadius: 14,
+                  overflow: 'hidden',
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface-muted)',
+                }}
+              >
+                <img
+                  src={form.imagem_url}
+                  alt="Pré-visualização da campanha"
+                  style={{
+                    width: '100%',
+                    maxHeight: 200,
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, imagem_url: '' }))}
+                  aria-label="Remover imagem"
+                  style={{
+                    position: 'absolute',
+                    top: 8,
+                    right: 8,
+                    border: 'none',
+                    borderRadius: 999,
+                    background: 'rgba(27, 36, 30, 0.78)',
+                    color: '#ffffff',
+                    padding: '6px 10px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={14} />
+                  <span>Remover</span>
+                </button>
+              </div>
+            ) : (
+              <label
+                style={{
+                  border: '1.5px dashed var(--border-strong)',
+                  borderRadius: 14,
+                  padding: '18px 14px',
+                  background: 'var(--surface-muted)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 10,
+                  cursor: 'pointer',
+                  color: 'var(--green-primary)',
+                  fontWeight: 600,
+                  fontSize: 13.5,
+                }}
+              >
+                <ImagePlus size={19} />
+                <span>Selecionar imagem da campanha</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            )}
           </div>
 
           <div className="form-field full">

@@ -47,8 +47,9 @@ async function runSchemaAndSeed() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // Garante que a coluna nivel_permisão, responsavel e o tamanho de senha existam em bancos já criados
+  // Garante que a coluna nivel_permisão, responsavel, campanhas.imagem_url e o tamanho de senha existam em bancos já criados
   await pool.query('ALTER TABLE ubs MODIFY COLUMN senha VARCHAR(255) NULL').catch(() => {});
+  await pool.query('ALTER TABLE campanhas MODIFY COLUMN imagem_url LONGTEXT NULL').catch(() => {});
   const [cols] = await pool.query('SHOW COLUMNS FROM ubs');
   const hasNivelPermisao = cols.some((c) => c.Field.toLowerCase() === 'nivel_permisão');
   if (!hasNivelPermisao) {
@@ -128,7 +129,7 @@ async function runSchemaAndSeed() {
       localizacao VARCHAR(150) NOT NULL,
       data_inicio VARCHAR(50) NULL,
       data_fim VARCHAR(50) NULL,
-      imagem_url VARCHAR(255) NULL,
+      imagem_url LONGTEXT NULL,
       publicada TINYINT(1) NOT NULL DEFAULT 0,
       CONSTRAINT fk_camp_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
