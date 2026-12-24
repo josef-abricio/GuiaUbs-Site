@@ -19,10 +19,21 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  // UBS / Perfil
+  // Autenticação
+  login: (email, senha) =>
+    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, senha }) }),
+
+  // UBS / Perfil / Admin
+  getAllUbs: () => request('/ubs'),
   getUbs: (id = 1) => request(`/ubs/${id}`),
+  createUbs: (data) =>
+    request('/ubs', { method: 'POST', body: JSON.stringify(data) }),
   updateUbs: (id, data) =>
     request(`/ubs/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  updateUbsPassword: (id, senha) =>
+    request(`/ubs/${id}/senha`, { method: 'PATCH', body: JSON.stringify({ senha }) }),
+  deleteUbs: (id) =>
+    request(`/ubs/${id}`, { method: 'DELETE' }),
 
   // Especialidades & Atendimentos (Agenda)
   getEspecialidades: () => request('/especialidades'),

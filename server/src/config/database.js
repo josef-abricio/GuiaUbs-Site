@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
+import { hashPassword } from '../helpers/auth.js';
 
 dotenv.config();
 
@@ -9,10 +10,6 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME || 'guiaubs',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASS !== undefined ? process.env.DB_PASS : '123',
-  allowPublicKeyRetrieval: true,
-  ...(String(process.env.DB_SSL || '').toLowerCase() === 'true'
-    ? { ssl: { rejectUnauthorized: false } }
-    : {}),
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
@@ -27,17 +24,28 @@ export async function ensureSchemaAndSeed() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS ubs (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      nome VARCHAR(120) NOT NULL,
-      bairro VARCHAR(100) NOT NULL,
+      nome VARCHAR(120) NULL,
+      bairro VARCHAR(130) NULL,
       endereco VARCHAR(255) NULL,
       telefone VARCHAR(30) NULL,
       horario_funcionamento VARCHAR(120) NULL,
       imagem_url LONGTEXT NULL,
       ativa TINYINT(1) NOT NULL DEFAULT 1,
       email VARCHAR(150) NULL UNIQUE,
-      senha VARCHAR(255) NULL
+      senha VARCHAR(255) NULL,
+      \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs'
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
+
+  // Garante que a coluna nivel_permisão e o tamanho de senha existam em bancos já criados
+  await pool.query('ALTER TABLE ubs MODIFY COLUMN senha VARCHAR(255) NULL').catch(() => {});
+  const [cols] = await pool.query('SHOW COLUMNS FROM ubs');
+  const hasNivelPermisao = cols.some((c) => c.Field === 'nivel_permisão');
+  if (!hasNivelPermisao) {
+    await pool.query(
+      "ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'"
+    );
+  }
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS especialidades (
@@ -105,6 +113,62 @@ export async function ensureSchemaAndSeed() {
       CONSTRAINT fk_camp_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
+
+  const [ubsRows] = await pool.query('SELECT COUNT(*) AS total FROM ubs');
+  if (ubsRows[0].total === 0) {
+    await pool.query(
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, ativa, email, senha, \`nivel_permisão\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        'UBS Santa Luzia',
+        'Santa Luzia',
+        'Rua Mozart Pinto, nº 418 - Centro, Canindé - CE, 62700-000',
+        '(85) 99130-7051',
+        'Segunda a Sexta-feira: 7h às 17h',
+        1,
+        'ubs.santaluzia@guiaubs.local',
+        hashPassword('123456'),
+        'ubs',
+      ]
+    );
+  }
+
+  // Garante um usuário administrador padrão caso não exista nenhum
+  const [adminRows] = await pool.query(
+    "SELECT id FROM ubs WHERE LOWER(`nivel_permisão`) = 'administrador' LIMIT 1"
+  );
+  if (adminRows.length === 0) {
+    await pool.query(
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, ativa, email, senha, \`nivel_permisão\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        'Administrador GuiaUBS',
+        'Administração',
+        'Secretaria Municipal de Saúde',
+        '(85) 0000-0000',
+        'Segunda a Sexta-feira: 8h às 17h',
+        1,
+        'admin@guiaubs.local',
+        hashPassword('admin123'),
+        'administrador',
+      ]
+    );
+  }
+
+  const [espRows] = await pool.query('SELECT COUNT(*) AS total FROM especialidades');
+  if (espRows[0].total === 0) {
+    const especialidades = [
+      ['Clínico Geral', 'Atendimento para avaliação geral e acompanhamento de saúde.'],
+      ['Ginecologista', 'Atendimento à saúde feminina em todas as fases da vida.'],
+      ['Pediatra', 'Atendimento especializado para crianças e adolescentes.'],
+      ['Cardiologista', 'Avaliação e acompanhamento da saúde cardiovascular.'],
+      ['Dentista', 'Atendimento odontológico preventivo e clínico.'],
+      ['Enfermeiro(a)', 'Acolhimento, curativos e acompanhamento de enfermagem.'],
+    ];
+    for (const [nome, descricao] of especialidades) {
+      await pool.query('INSERT INTO especialidades (nome, descricao) VALUES (?, ?)', [nome, descricao]);
+    }
+  }
 
   schemaInitialized = true;
 }

@@ -21,7 +21,7 @@ const EMPTY_FORM = {
   publicada: true,
 };
 
-export default function CampanhasPage({ campanhas, onRefresh, notify }) {
+export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('todas');
   const [modalOpen, setModalOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function CampanhasPage({ campanhas, onRefresh, notify }) {
     setSaving(true);
     try {
       const payload = {
-        ubs_id: 1,
+        ubs_id: ubsId,
         titulo: form.titulo.trim(),
         descricao: form.descricao.trim() || 'Descrição sobre a campanha.',
         localizacao: form.localizacao.trim() || 'UBS Santa Luzia',

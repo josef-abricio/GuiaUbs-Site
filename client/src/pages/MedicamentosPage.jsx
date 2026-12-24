@@ -13,7 +13,7 @@ const EMPTY_FORM = {
   lote_validade: '',
 };
 
-export default function MedicamentosPage({ medicamentos, onRefresh, notify }) {
+export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, notify }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('todos');
   const [modalOpen, setModalOpen] = useState(false);
@@ -70,7 +70,7 @@ export default function MedicamentosPage({ medicamentos, onRefresh, notify }) {
     setSaving(true);
     try {
       const payload = {
-        ubs_id: 1,
+        ubs_id: ubsId,
         nome_comercial: form.nome_comercial.trim(),
         status: form.status,
         principio_ativo: form.principio_ativo.trim() || null,

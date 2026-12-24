@@ -1,13 +1,20 @@
 import { Router } from 'express';
 import pool from '../config/database.js';
+import { hashPassword } from '../helpers/auth.js';
 
 const router = Router();
 
+const UBS_COLUMNS =
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`';
+
+function normalizeNivel(nivel) {
+  const val = String(nivel ?? 'ubs').trim().toLowerCase();
+  return val === 'administrador' ? 'administrador' : 'ubs';
+}
+
 router.get('/', async (_req, res, next) => {
   try {
-    const [rows] = await pool.query(
-      'SELECT id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email FROM ubs ORDER BY id ASC'
-    );
+    const [rows] = await pool.query(`SELECT ${UBS_COLUMNS} FROM ubs ORDER BY id ASC`);
     res.json(rows);
   } catch (err) {
     next(err);
@@ -17,10 +24,7 @@ router.get('/', async (_req, res, next) => {
 router.get('/:id', async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const [rows] = await pool.query(
-      'SELECT id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email FROM ubs WHERE id = ?',
-      [id]
-    );
+    const [rows] = await pool.query(`SELECT ${UBS_COLUMNS} FROM ubs WHERE id = ?`, [id]);
     if (rows.length === 0) {
       return res.status(404).json({ erro: 'UBS não encontrada.' });
     }
@@ -32,34 +36,69 @@ router.get('/:id', async (req, res, next) => {
 
 router.post('/', async (req, res, next) => {
   try {
-    const { nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email } = req.body;
+    const {
+      nome,
+      bairro,
+      endereco,
+      telefone,
+      horario_funcionamento,
+      imagem_url,
+      ativa,
+      email,
+      senha,
+      nivel_permisão,
+    } = req.body;
+
     if (!nome || !bairro || !endereco || !telefone || !horario_funcionamento) {
       return res.status(400).json({
         erro: 'Campos obrigatórios: nome, bairro, endereco, telefone, horario_funcionamento.',
       });
     }
 
+    const emailNorm = email ? String(email).trim().toLowerCase() : null;
+    if (emailNorm) {
+      const [existing] = await pool.query('SELECT id FROM ubs WHERE LOWER(email) = ? LIMIT 1', [
+        emailNorm,
+      ]);
+      if (existing.length > 0) {
+        return res.status(409).json({ erro: 'E-mail já cadastrado.' });
+      }
+    }
+
+    if (senha !== undefined && senha !== null && String(senha).length > 0 && String(senha).length < 6) {
+      return res.status(400).json({ erro: 'A senha deve ter pelo menos 6 caracteres.' });
+    }
+
+    const senhaHash =
+      senha !== undefined && senha !== null && String(senha).length > 0
+        ? hashPassword(String(senha))
+        : null;
+
     const [result] = await pool.query(
-      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        nome,
-        bairro,
-        endereco,
-        telefone,
-        horario_funcionamento,
+        String(nome).trim(),
+        String(bairro).trim(),
+        String(endereco).trim(),
+        String(telefone).trim(),
+        String(horario_funcionamento).trim(),
         imagem_url ?? null,
         ativa !== undefined ? (ativa ? 1 : 0) : 1,
-        email ?? null,
+        emailNorm,
+        senhaHash,
+        normalizeNivel(nivel_permisão),
       ]
     );
 
-    const [rows] = await pool.query(
-      'SELECT id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email FROM ubs WHERE id = ?',
-      [result.insertId]
-    );
+    const [rows] = await pool.query(`SELECT ${UBS_COLUMNS} FROM ubs WHERE id = ?`, [
+      result.insertId,
+    ]);
     res.status(201).json(rows[0]);
   } catch (err) {
+    if (err && err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ erro: 'E-mail já cadastrado.' });
+    }
     next(err);
   }
 });
@@ -74,9 +113,13 @@ router.put('/:id', async (req, res, next) => {
     const atual = existing[0];
     const body = req.body;
 
+    const nivelAtual = atual['nivel_permisão'] || 'ubs';
+    const novoNivel =
+      body['nivel_permisão'] !== undefined ? normalizeNivel(body['nivel_permisão']) : nivelAtual;
+
     await pool.query(
       `UPDATE ubs
-       SET nome = ?, bairro = ?, endereco = ?, telefone = ?, horario_funcionamento = ?, imagem_url = ?, ativa = ?, email = ?
+       SET nome = ?, bairro = ?, endereco = ?, telefone = ?, horario_funcionamento = ?, imagem_url = ?, ativa = ?, email = ?, \`nivel_permisão\` = ?
        WHERE id = ?`,
       [
         body.nome ?? atual.nome,
@@ -87,15 +130,47 @@ router.put('/:id', async (req, res, next) => {
         Object.prototype.hasOwnProperty.call(body, 'imagem_url') ? body.imagem_url : atual.imagem_url,
         body.ativa !== undefined ? (body.ativa ? 1 : 0) : Number(atual.ativa),
         Object.prototype.hasOwnProperty.call(body, 'email') ? body.email : atual.email,
+        novoNivel,
         id,
       ]
     );
 
-    const [rows] = await pool.query(
-      'SELECT id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email FROM ubs WHERE id = ?',
-      [id]
-    );
+    const [rows] = await pool.query(`SELECT ${UBS_COLUMNS} FROM ubs WHERE id = ?`, [id]);
     res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id/senha', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const senha = req.body?.senha === undefined || req.body?.senha === null ? '' : String(req.body.senha);
+
+    if (senha.length < 6) {
+      return res.status(400).json({ erro: 'A nova senha deve ter pelo menos 6 caracteres.' });
+    }
+
+    const [existing] = await pool.query('SELECT id FROM ubs WHERE id = ?', [id]);
+    if (existing.length === 0) {
+      return res.status(404).json({ erro: 'UBS não encontrada.' });
+    }
+
+    await pool.query('UPDATE ubs SET senha = ? WHERE id = ?', [hashPassword(senha), id]);
+    res.json({ ok: true, mensagem: 'Senha atualizada com sucesso.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const [result] = await pool.query('DELETE FROM ubs WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ erro: 'UBS não encontrada.' });
+    }
+    res.status(204).send();
   } catch (err) {
     next(err);
   }

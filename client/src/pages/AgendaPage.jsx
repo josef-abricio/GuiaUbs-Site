@@ -13,7 +13,7 @@ const DAYS = [
   { key: 'dom', label: 'Dom' },
 ];
 
-export default function AgendaPage({ atendimentos, especialidades, onRefresh, notify }) {
+export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, onRefresh, notify }) {
   const [search, setSearch] = useState('');
   const [selectedEsp, setSelectedEsp] = useState('Todas');
   const [modalOpen, setModalOpen] = useState(false);
@@ -80,7 +80,7 @@ export default function AgendaPage({ atendimentos, especialidades, onRefresh, no
     setSaving(true);
     try {
       await api.saveAtendimento({
-        ubs_id: 1,
+        ubs_id: ubsId,
         especialidade_id: Number(form.especialidade_id),
         seg: form.seg,
         ter: form.ter,

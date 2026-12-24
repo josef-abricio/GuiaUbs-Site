@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, PlusSquare, User } from 'lucide-react';
+import { Bell, LogOut, PlusSquare, User } from 'lucide-react';
 
 const NAV_ITEMS = [
   { id: 'painel', label: 'Painel', subtitle: 'Painel de Controle' },
@@ -9,21 +9,42 @@ const NAV_ITEMS = [
   { id: 'medicamentos', label: 'Medicamentos', subtitle: 'Farmácia e Medicamentos' },
 ];
 
-export default function Header({ activeTab, onNavigate, ubs, alerts = [] }) {
+const ADMIN_NAV_ITEMS = [
+  { id: 'list', label: 'UBS Cadastradas', subtitle: 'Administração do Sistema' },
+  { id: 'create', label: 'Cadastrar UBS', subtitle: 'Novo Cadastro de Unidade' },
+];
+
+export default function Header({
+  activeTab,
+  onNavigate,
+  ubs,
+  alerts = [],
+  isAdmin = false,
+  adminArea = 'list',
+  onAdminAreaChange,
+  onLogout,
+}) {
   const [notifOpen, setNotifOpen] = useState(false);
 
-  const currentSubtitle =
-    activeTab === 'perfil'
+  const currentSubtitle = isAdmin
+    ? ADMIN_NAV_ITEMS.find((item) => item.id === adminArea)?.subtitle || 'Administração'
+    : activeTab === 'perfil'
       ? 'Perfil da Unidade'
       : NAV_ITEMS.find((item) => item.id === activeTab)?.subtitle || 'Painel de Controle';
 
   const nomeUbs = ubs?.nome || 'UBS Santa Luzia';
   const bairroUbs = ubs?.bairro || 'Santa Luzia';
+  const nivelPermissao = ubs?.['nivel_permisão'] || 'ubs';
 
   return (
     <header className="topbar-wrapper">
       <div className="topbar">
-        <div className="brand" onClick={() => onNavigate('painel')} role="button" tabIndex={0}>
+        <div
+          className="brand"
+          onClick={() => (isAdmin ? onAdminAreaChange?.('list') : onNavigate('painel'))}
+          role="button"
+          tabIndex={0}
+        >
           <div className="brand-logo">
             <PlusSquare size={24} strokeWidth={2.4} />
           </div>
@@ -34,45 +55,74 @@ export default function Header({ activeTab, onNavigate, ubs, alerts = [] }) {
         </div>
 
         <nav className="nav-pills" aria-label="Navegação principal">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-pill ${activeTab === item.id ? 'active' : ''}`}
-              onClick={() => onNavigate(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {isAdmin
+            ? ADMIN_NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-pill ${adminArea === item.id ? 'active' : ''}`}
+                  onClick={() => onAdminAreaChange?.(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))
+            : NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-pill ${activeTab === item.id ? 'active' : ''}`}
+                  onClick={() => onNavigate(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
         </nav>
 
         <div className="profile-pill-group">
           <button
             type="button"
             className="profile-trigger"
-            onClick={() => onNavigate('perfil')}
-            title="Abrir Perfil da Unidade"
+            onClick={() => {
+              if (!isAdmin) onNavigate('perfil');
+            }}
+            title={isAdmin ? `Permissão: ${nivelPermissao}` : 'Abrir Perfil da Unidade'}
           >
             <div className="profile-avatar">
               <User size={19} strokeWidth={2.2} />
             </div>
             <div>
               <div className="profile-name">Olá, {nomeUbs}!</div>
-              <div className="profile-bairro">Bairro: {bairroUbs}</div>
+              <div className="profile-bairro">
+                {isAdmin ? `Nível: ${nivelPermissao}` : `Bairro: ${bairroUbs}`}
+              </div>
             </div>
           </button>
 
-          <button
-            type="button"
-            className="bell-btn"
-            onClick={() => setNotifOpen((prev) => !prev)}
-            aria-label="Notificações"
-          >
-            <Bell size={16} />
-            {alerts.length > 0 && <span className="bell-badge">{alerts.length}</span>}
-          </button>
+          {!isAdmin && (
+            <button
+              type="button"
+              className="bell-btn"
+              onClick={() => setNotifOpen((prev) => !prev)}
+              aria-label="Notificações"
+            >
+              <Bell size={16} />
+              {alerts.length > 0 && <span className="bell-badge">{alerts.length}</span>}
+            </button>
+          )}
 
-          {notifOpen && (
+          {onLogout && (
+            <button
+              type="button"
+              className="bell-btn"
+              onClick={onLogout}
+              title="Sair"
+              aria-label="Sair"
+            >
+              <LogOut size={16} />
+            </button>
+          )}
+
+          {notifOpen && !isAdmin && (
             <div className="notif-popover">
               <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 8 }}>
                 Alertas da Unidade

@@ -18,7 +18,7 @@ const EMPTY_FORM = {
   disponivel: true,
 };
 
-export default function VacinasPage({ vacinas, onRefresh, notify }) {
+export default function VacinasPage({ ubsId = 1, vacinas, onRefresh, notify }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('todas');
   const [modalOpen, setModalOpen] = useState(false);
@@ -69,7 +69,7 @@ export default function VacinasPage({ vacinas, onRefresh, notify }) {
     setSaving(true);
     try {
       const payload = {
-        ubs_id: 1,
+        ubs_id: ubsId,
         nome: form.nome.trim(),
         publico_alvo: form.publico_alvo.trim() || 'Todas as idades',
         data_prevista: form.data_prevista.trim() || 'A definir',
