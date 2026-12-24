@@ -200,13 +200,28 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                   {atend.especialidade_descricao}
                 </p>
 
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 14 }}>
+                  {DAYS.map((d) => {
+                    const active = Number(atend[d.key]) === 1;
+                    return (
+                      <span
+                        key={d.key}
+                        className={`badge ${active ? 'badge-purple' : 'badge-gray'}`}
+                        style={{ opacity: active ? 1 : 0.45 }}
+                      >
+                        {d.label}
+                      </span>
+                    );
+                  })}
+                </div>
+
                 {(() => {
                   const status = atend.status_atendimento || DEFAULT_STATUS;
                   const isNormal = status.toLowerCase() === DEFAULT_STATUS.toLowerCase();
                   return (
                     <div
                       style={{
-                        marginTop: 12,
+                        marginTop: 14,
                         padding: '9px 12px',
                         borderRadius: 12,
                         background: isNormal ? 'var(--green-soft)' : 'var(--orange-soft)',
@@ -223,25 +238,10 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                       ) : (
                         <AlertTriangle size={15} style={{ flexShrink: 0 }} />
                       )}
-                      <span>{status}</span>
+                      <span>Observações: {status}</span>
                     </div>
                   );
                 })()}
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 14 }}>
-                  {DAYS.map((d) => {
-                    const active = Number(atend[d.key]) === 1;
-                    return (
-                      <span
-                        key={d.key}
-                        className={`badge ${active ? 'badge-purple' : 'badge-gray'}`}
-                        style={{ opacity: active ? 1 : 0.45 }}
-                      >
-                        {d.label}
-                      </span>
-                    );
-                  })}
-                </div>
               </div>
 
               <div className="item-card-footer">
@@ -295,7 +295,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
           </div>
 
           <div className="form-field">
-            <label>Situação / Aviso de atendimento</label>
+            <label>Observações</label>
             <input
               type="text"
               className="form-input"
