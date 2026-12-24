@@ -3,15 +3,7 @@ import { AlertTriangle, Calendar, CalendarX2, CheckCircle2, Pencil, Plus, Search
 import Modal from '../components/Modal';
 import { api } from '../services/api';
 
-const STATUS_OPCOES = [
-  'Atendimento normal',
-  'O médico está disponível, mas atende somente gestantes.',
-  'O profissional está realizando visitas domiciliares.',
-  'O atendimento está restrito a determinado programa.',
-  'O atendimento foi encerrado antecipadamente.',
-  'O profissional não poderá comparecer naquele dia.',
-  'A unidade está realizando uma reunião interna.',
-];
+const DEFAULT_STATUS = 'Atendimento normal';
 
 const DAYS = [
   { key: 'seg', label: 'Seg' },
@@ -30,7 +22,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     especialidade_id: '',
-    status_atendimento: STATUS_OPCOES[0],
+    status_atendimento: '',
     seg: true,
     ter: true,
     qua: true,
@@ -61,7 +53,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
   function openCreate() {
     setForm({
       especialidade_id: especialidades[0]?.id ? String(especialidades[0].id) : '',
-      status_atendimento: STATUS_OPCOES[0],
+      status_atendimento: '',
       seg: true,
       ter: true,
       qua: true,
@@ -76,7 +68,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
   function openEdit(atend) {
     setForm({
       especialidade_id: String(atend.especialidade_id),
-      status_atendimento: atend.status_atendimento || STATUS_OPCOES[0],
+      status_atendimento: atend.status_atendimento || '',
       seg: Boolean(Number(atend.seg)),
       ter: Boolean(Number(atend.ter)),
       qua: Boolean(Number(atend.qua)),
@@ -96,7 +88,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
       await api.saveAtendimento({
         ubs_id: ubsId,
         especialidade_id: Number(form.especialidade_id),
-        status_atendimento: form.status_atendimento,
+        status_atendimento: form.status_atendimento.trim() || DEFAULT_STATUS,
         seg: form.seg,
         ter: form.ter,
         qua: form.qua,
@@ -209,8 +201,8 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                 </p>
 
                 {(() => {
-                  const status = atend.status_atendimento || STATUS_OPCOES[0];
-                  const isNormal = status === STATUS_OPCOES[0];
+                  const status = atend.status_atendimento || DEFAULT_STATUS;
+                  const isNormal = status.toLowerCase() === DEFAULT_STATUS.toLowerCase();
                   return (
                     <div
                       style={{
@@ -304,17 +296,14 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
 
           <div className="form-field">
             <label>Situação / Aviso de atendimento</label>
-            <select
-              className="form-select"
+            <input
+              type="text"
+              className="form-input"
+              maxLength={150}
               value={form.status_atendimento}
               onChange={(e) => setForm({ ...form, status_atendimento: e.target.value })}
-            >
-              {STATUS_OPCOES.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+              placeholder="Ex.: Atendimento normal, somente gestantes, visitas domiciliares..."
+            />
           </div>
 
           <div className="form-field">
