@@ -120,7 +120,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
               <Calendar size={22} />
             </div>
             <div>
-              <h2>Agenda de Atendimentos</h2>
+              <h2>Agenda da UBS</h2>
               <p>Consulte horários disponíveis, especialidades e atendimentos confirmados na unidade.</p>
             </div>
           </div>

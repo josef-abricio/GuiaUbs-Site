@@ -4,7 +4,7 @@ import { Bell, LogOut, PlusSquare, User } from 'lucide-react';
 const NAV_ITEMS = [
   { id: 'painel', label: 'Painel', subtitle: 'Painel de Controle' },
   { id: 'campanhas', label: 'Campanhas', subtitle: 'Campanhas de Saúde' },
-  { id: 'agenda', label: 'Agenda', subtitle: 'Agenda de Atendimentos' },
+  { id: 'agenda', label: 'Agenda', subtitle: 'Agenda da UBS' },
   { id: 'vacinas', label: 'Vacinação', subtitle: 'Vacinação' },
   { id: 'medicamentos', label: 'Medicamentos', subtitle: 'Farmácia e Medicamentos' },
 ];
