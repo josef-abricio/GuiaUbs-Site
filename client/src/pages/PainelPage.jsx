@@ -2,8 +2,10 @@ import {
   ArrowRight,
   Calendar,
   ChevronRight,
+  Clock,
   Megaphone,
   Pill,
+  Stethoscope,
   Syringe,
   Users,
 } from 'lucide-react';
@@ -15,7 +17,9 @@ export default function PainelPage({
   vacinas,
   medicamentos,
 }) {
-  const campanhasAtivas = campanhas.filter((c) => Number(c.publicada) === 1).length;
+  const campanhasAtivasList = campanhas.filter((c) => Number(c.publicada) === 1);
+  const campanhasAtivas = campanhasAtivasList.length;
+  const bannersDestaque = campanhasAtivasList.length > 0 ? campanhasAtivasList : campanhas;
   const vacinasDisponiveis = vacinas.filter((v) => Number(v.disponivel) === 1).length;
   const medsDisponiveis = medicamentos.filter(
     (m) => (m.status || '').toLowerCase() === 'disponível'
@@ -130,6 +134,104 @@ export default function PainelPage({
           </button>
         </div>
       </section>
+
+      {/* Banners de Campanhas em Destaque */}
+      {bannersDestaque.length > 0 && (
+        <section className="card">
+          <div className="section-header-row" style={{ marginBottom: 14 }}>
+            <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Megaphone size={19} color="var(--green-primary)" />
+              <span>Banners de Campanhas</span>
+            </h2>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => onNavigate('campanhas')}
+            >
+              <span>Gerenciar campanhas</span>
+              <ArrowRight size={15} />
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+              gap: 16,
+            }}
+          >
+            {bannersDestaque.slice(0, 3).map((camp) => (
+              <div
+                key={camp.id}
+                onClick={() => onNavigate('campanhas')}
+                style={{
+                  borderRadius: 18,
+                  overflow: 'hidden',
+                  border: '1px solid var(--border)',
+                  background: 'linear-gradient(135deg, #236539 0%, #1a4e2b 100%)',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                {camp.imagem_url && (
+                  <img
+                    src={camp.imagem_url}
+                    alt={camp.titulo}
+                    style={{ width: '100%', height: 140, objectFit: 'cover', display: 'block' }}
+                  />
+                )}
+                <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span
+                      style={{
+                        background: 'rgba(255,255,255,0.18)',
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                      }}
+                    >
+                      Campanha de saúde
+                    </span>
+                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <Clock size={13} />
+                      {camp.horario_realizacao || 'A ser informado pela UBS'}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>
+                    {camp.titulo}
+                  </div>
+                  <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.88)', lineHeight: 1.4 }}>
+                    {camp.descricao}
+                  </div>
+
+                  <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.94)', marginTop: 4, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div>
+                      <strong>Público-alvo:</strong> {camp.publico_alvo || 'Toda a comunidade'}
+                    </div>
+                    {camp.servicos_ofertados && (
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+                        <Stethoscope size={14} style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span>
+                          <strong>Serviços:</strong> {camp.servicos_ofertados}
+                        </span>
+                      </div>
+                    )}
+                    {camp.atividades_disponiveis && (
+                      <div>
+                        <strong>Atividades:</strong> {camp.atividades_disponiveis}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Lower 2-Column Section */}
       <section className="dashboard-lower">

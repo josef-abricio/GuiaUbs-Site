@@ -29,8 +29,10 @@ router.post('/', async (req, res, next) => {
     }
 
     const [result] = await pool.query(
-      `INSERT INTO campanhas (ubs_id, titulo, descricao, localizacao, data_inicio, data_fim, imagem_url, publicada)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO campanhas (
+        ubs_id, titulo, descricao, localizacao, data_inicio, data_fim, imagem_url,
+        publico_alvo, horario_realizacao, servicos_ofertados, atividades_disponiveis, publicada
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         Number(body.ubs_id || 1),
         body.titulo,
@@ -39,6 +41,10 @@ router.post('/', async (req, res, next) => {
         body.data_inicio ?? null,
         body.data_fim ?? null,
         body.imagem_url ?? null,
+        body.publico_alvo ?? null,
+        body.horario_realizacao ?? null,
+        body.servicos_ofertados ?? null,
+        body.atividades_disponiveis ?? null,
         body.publicada !== undefined ? (body.publicada ? 1 : 0) : 0,
       ]
     );
@@ -77,7 +83,8 @@ router.put('/:id', async (req, res, next) => {
 
     await pool.query(
       `UPDATE campanhas
-       SET titulo = ?, descricao = ?, localizacao = ?, data_inicio = ?, data_fim = ?, imagem_url = ?, publicada = ?
+       SET titulo = ?, descricao = ?, localizacao = ?, data_inicio = ?, data_fim = ?, imagem_url = ?,
+           publico_alvo = ?, horario_realizacao = ?, servicos_ofertados = ?, atividades_disponiveis = ?, publicada = ?
        WHERE id = ?`,
       [
         body.titulo ?? atual.titulo,
@@ -86,6 +93,16 @@ router.put('/:id', async (req, res, next) => {
         Object.prototype.hasOwnProperty.call(body, 'data_inicio') ? body.data_inicio : atual.data_inicio,
         Object.prototype.hasOwnProperty.call(body, 'data_fim') ? body.data_fim : atual.data_fim,
         Object.prototype.hasOwnProperty.call(body, 'imagem_url') ? body.imagem_url : atual.imagem_url,
+        Object.prototype.hasOwnProperty.call(body, 'publico_alvo') ? body.publico_alvo : atual.publico_alvo,
+        Object.prototype.hasOwnProperty.call(body, 'horario_realizacao')
+          ? body.horario_realizacao
+          : atual.horario_realizacao,
+        Object.prototype.hasOwnProperty.call(body, 'servicos_ofertados')
+          ? body.servicos_ofertados
+          : atual.servicos_ofertados,
+        Object.prototype.hasOwnProperty.call(body, 'atividades_disponiveis')
+          ? body.atividades_disponiveis
+          : atual.atividades_disponiveis,
         body.publicada !== undefined ? (body.publicada ? 1 : 0) : Number(atual.publicada),
         id,
       ]

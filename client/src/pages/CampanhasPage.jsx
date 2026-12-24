@@ -2,13 +2,17 @@ import { useMemo, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  Clock,
   ImagePlus,
+  ListChecks,
   MapPin,
   Megaphone,
   Pencil,
   Plus,
   Search,
+  Stethoscope,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import Modal from '../components/Modal';
@@ -20,6 +24,10 @@ const EMPTY_FORM = {
   localizacao: 'UBS Santa Luzia',
   data_inicio: '',
   data_fim: '',
+  publico_alvo: '',
+  horario_realizacao: '',
+  servicos_ofertados: '',
+  atividades_disponiveis: '',
   imagem_url: '',
   publicada: true,
 };
@@ -79,7 +87,9 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
       return (
         (c.titulo || '').toLowerCase().includes(q) ||
         (c.descricao || '').toLowerCase().includes(q) ||
-        (c.localizacao || '').toLowerCase().includes(q)
+        (c.localizacao || '').toLowerCase().includes(q) ||
+        (c.publico_alvo || '').toLowerCase().includes(q) ||
+        (c.servicos_ofertados || '').toLowerCase().includes(q)
       );
     });
   }, [campanhas, search, filter]);
@@ -98,6 +108,10 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
       localizacao: camp.localizacao || 'UBS Santa Luzia',
       data_inicio: camp.data_inicio || '',
       data_fim: camp.data_fim || '',
+      publico_alvo: camp.publico_alvo || '',
+      horario_realizacao: camp.horario_realizacao || '',
+      servicos_ofertados: camp.servicos_ofertados || '',
+      atividades_disponiveis: camp.atividades_disponiveis || '',
       imagem_url: camp.imagem_url || '',
       publicada: Number(camp.publicada) === 1,
     });
@@ -129,6 +143,10 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
         localizacao: form.localizacao.trim() || 'UBS Santa Luzia',
         data_inicio: form.data_inicio.trim() || null,
         data_fim: form.data_fim.trim() || null,
+        publico_alvo: form.publico_alvo.trim() || null,
+        horario_realizacao: form.horario_realizacao.trim() || null,
+        servicos_ofertados: form.servicos_ofertados.trim() || null,
+        atividades_disponiveis: form.atividades_disponiveis.trim() || null,
         imagem_url: form.imagem_url || null,
         publicada: form.publicada ? 1 : 0,
       };
@@ -296,9 +314,51 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
                       {camp.data_fim ? ` – ${camp.data_fim}` : ''}
                     </span>
                     <span className="meta-item">
+                      <Clock size={15} color="#5b665f" />
+                      {camp.horario_realizacao || 'A ser informado pela UBS'}
+                    </span>
+                    <span className="meta-item">
                       <MapPin size={15} color="#5b665f" />
                       {camp.localizacao || 'UBS Santa Luzia'}
                     </span>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 14,
+                      padding: '12px 14px',
+                      borderRadius: 14,
+                      background: 'var(--surface-muted)',
+                      border: '1px solid var(--border)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                      fontSize: 13,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <Users size={15} color="var(--green-primary)" />
+                      <span>
+                        <strong>Público-alvo:</strong>{' '}
+                        {camp.publico_alvo || 'Toda a comunidade'}
+                      </span>
+                    </div>
+                    {camp.servicos_ofertados && (
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
+                        <Stethoscope size={15} color="var(--green-primary)" style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span>
+                          <strong>Serviços ofertados:</strong> {camp.servicos_ofertados}
+                        </span>
+                      </div>
+                    )}
+                    {camp.atividades_disponiveis && (
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
+                        <ListChecks size={15} color="var(--green-primary)" style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span>
+                          <strong>Atividades disponíveis:</strong> {camp.atividades_disponiveis}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -366,6 +426,50 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
               value={form.descricao}
               onChange={(e) => setForm({ ...form, descricao: e.target.value })}
               placeholder="Detalhes sobre público-alvo, horários e orientações..."
+            />
+          </div>
+
+          <div className="form-field">
+            <label>Público-alvo</label>
+            <input
+              type="text"
+              className="form-input"
+              value={form.publico_alvo}
+              onChange={(e) => setForm({ ...form, publico_alvo: e.target.value })}
+              placeholder="Ex.: Pessoas idosas, gestantes..."
+            />
+          </div>
+
+          <div className="form-field">
+            <label>Horários de realização</label>
+            <input
+              type="text"
+              className="form-input"
+              value={form.horario_realizacao}
+              onChange={(e) => setForm({ ...form, horario_realizacao: e.target.value })}
+              placeholder="Ex.: 08:00 às 16:30 ou A ser informado pela UBS"
+            />
+          </div>
+
+          <div className="form-field full">
+            <label>Serviços ofertados</label>
+            <textarea
+              className="form-textarea"
+              style={{ minHeight: 72 }}
+              value={form.servicos_ofertados}
+              onChange={(e) => setForm({ ...form, servicos_ofertados: e.target.value })}
+              placeholder="Ex.: Testes rápidos, Atendimento psicológico, Orientações de saúde"
+            />
+          </div>
+
+          <div className="form-field full">
+            <label>Atividades disponíveis</label>
+            <textarea
+              className="form-textarea"
+              style={{ minHeight: 72 }}
+              value={form.atividades_disponiveis}
+              onChange={(e) => setForm({ ...form, atividades_disponiveis: e.target.value })}
+              placeholder="Ex.: Rodas de conversa, aferição de pressão, ginástica..."
             />
           </div>
 
