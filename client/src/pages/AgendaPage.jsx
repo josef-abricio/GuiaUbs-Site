@@ -335,7 +335,15 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
 
           <div className="form-field">
             <label>Identificador visual de alteração (Flag)</label>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              className="form-input"
+              maxLength={120}
+              value={form.aviso_flag}
+              onChange={(e) => setForm({ ...form, aviso_flag: e.target.value })}
+              placeholder="Digite um aviso curto ou escolha abaixo (deixe vazio para nenhum)..."
+            />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
               <button
                 type="button"
                 className={`filter-chip ${form.aviso_flag === '' ? 'active-purple' : ''}`}
