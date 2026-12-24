@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Lock, Mail, PlusSquare } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import Footer from '../components/Footer';
 import { api } from '../services/api';
 
 export default function LoginPage({ onLoginSuccess }) {
@@ -18,157 +19,109 @@ export default function LoginPage({ onLoginSuccess }) {
       const user = await api.login(email.trim(), senha);
       onLoginSuccess(user);
     } catch (err) {
-      setError(err.message || 'Não foi possível entrar.');
+      setError(err.message || 'Não foi possível entrar. Verifique seus dados.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-cream)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 24,
-      }}
-    >
-      <div style={{ width: '100%', maxWidth: 420 }}>
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <div
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: '50%',
-              background: 'var(--green-header)',
-              color: '#ffffff',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 8px 20px rgba(35, 101, 57, 0.22)',
-              marginBottom: 14,
-            }}
-          >
-            <PlusSquare size={32} strokeWidth={2.3} />
+    <div className="login-shell">
+      <header className="login-hero">
+        <div className="login-hero-inner">
+          <div className="login-logo-badge">
+            <img src="/logoApp.png" alt="Logo GuiaUBS" />
           </div>
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: "'Lora', Georgia, serif",
-              fontSize: 30,
-              color: 'var(--green-header)',
-            }}
-          >
-            GuiaUBS
-          </h1>
-          <p style={{ margin: '6px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
-            Acesse o painel da sua unidade de saúde
-          </p>
+          <h1 className="login-hero-title">GuiaUBS</h1>
+          <p className="login-hero-sub">Sua unidade de saúde na palma da mão</p>
         </div>
 
-        <div className="card" style={{ padding: '28px 26px' }}>
-          <h2 style={{ margin: '0 0 18px', fontSize: 19, fontWeight: 700, textAlign: 'center' }}>
-            Entrar no sistema
-          </h2>
-
-          {error && (
-            <div
-              style={{
-                background: 'var(--danger-bg)',
-                color: 'var(--danger-text)',
-                padding: '10px 14px',
-                borderRadius: 12,
-                fontSize: 13.5,
-                marginBottom: 16,
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="form-field">
-              <label>E-mail institucional</label>
-              <div style={{ position: 'relative' }}>
-                <Mail
-                  size={16}
-                  style={{
-                    position: 'absolute',
-                    left: 14,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'var(--text-muted)',
-                  }}
-                />
-                <input
-                  type="email"
-                  className="form-input"
-                  style={{ paddingLeft: 40 }}
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="exemplo@guiaubs.local"
-                />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label>Senha</label>
-              <div style={{ position: 'relative' }}>
-                <Lock
-                  size={16}
-                  style={{
-                    position: 'absolute',
-                    left: 14,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'var(--text-muted)',
-                  }}
-                />
-                <input
-                  type={showPass ? 'text' : 'password'}
-                  className="form-input"
-                  style={{ paddingLeft: 40, paddingRight: 42 }}
-                  required
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  placeholder="Digite sua senha"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass((p) => !p)}
-                  aria-label="Mostrar ou ocultar senha"
-                  style={{
-                    position: 'absolute',
-                    right: 10,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    border: 'none',
-                    background: 'transparent',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    padding: 4,
-                  }}
-                >
-                  {showPass ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn-pill btn-green"
-              style={{ width: '100%', padding: '12px 20px', marginTop: 4 }}
-              disabled={loading}
-            >
-              {loading ? 'Entrando...' : 'Entrar'}
-            </button>
-          </form>
+        <div className="wave-divider" aria-hidden="true">
+          <svg viewBox="0 0 1440 24" preserveAspectRatio="none">
+            <path
+              d="M0,8 C360,24 1080,0 1440,14 L1440,24 L0,24 Z"
+              fill="#f5f2e9"
+            />
+          </svg>
         </div>
-      </div>
+      </header>
+
+      <main className="login-main">
+        <div className="login-card-wrap">
+          <div className="login-card">
+            <h2 className="login-card-title">Acesse sua conta</h2>
+            <p className="login-card-sub">
+              Use o e-mail e a senha cadastrados pelo administrador.
+            </p>
+
+            <form
+              onSubmit={handleSubmit}
+              style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+            >
+              <div className="form-field">
+                <label htmlFor="login-email">E-mail</label>
+                <div className="login-input-wrap">
+                  <Mail size={17} className="login-input-icon" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    className="form-input login-input"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seuemail@ubs.com"
+                    autoComplete="email"
+                  />
+                </div>
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="login-senha">Senha</label>
+                <div className="login-input-wrap">
+                  <Lock size={17} className="login-input-icon" />
+                  <input
+                    id="login-senha"
+                    type={showPass ? 'text' : 'password'}
+                    className="form-input login-input-pass"
+                    required
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    placeholder="Sua senha"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="login-eye-btn"
+                    onClick={() => setShowPass((p) => !p)}
+                    aria-label="Mostrar ou ocultar senha"
+                  >
+                    {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div className="login-error-box" role="alert">
+                  <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="btn-pill btn-green"
+                style={{ width: '100%', padding: '13px 20px', marginTop: 6 }}
+                disabled={loading}
+              >
+                <span>{loading ? 'Entrando...' : 'Entrar'}</span>
+                {!loading && <ArrowRight size={17} />}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <Footer />
+      </main>
     </div>
   );
 }
