@@ -29,6 +29,10 @@ app.get('/health', (_req, res) => {
 
 const apiRouter = express.Router();
 
+apiRouter.get('/health', (_req, res) => {
+  res.json({ status: 'ok', api: 'GuiaUBS Node.js Backend' });
+});
+
 apiRouter.use(async (_req, _res, next) => {
   try {
     await ensureSchemaAndSeed();
