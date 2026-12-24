@@ -53,6 +53,7 @@ atendimentosRouter.get('/', async (req, res, next) => {
         a.id, a.ubs_id, a.especialidade_id,
         a.seg, a.ter, a.qua, a.qui, a.sex, a.sab, a.dom,
         a.status_atendimento,
+        a.aviso_flag,
         e.nome AS especialidade_nome,
         e.descricao AS especialidade_descricao
        FROM atendimentos_ubs a
@@ -90,6 +91,10 @@ atendimentosRouter.post('/', async (req, res, next) => {
       body.status_atendimento && String(body.status_atendimento).trim() !== ''
         ? String(body.status_atendimento).trim()
         : 'Atendimento normal';
+    const avisoFlag =
+      body.aviso_flag && String(body.aviso_flag).trim() !== ''
+        ? String(body.aviso_flag).trim()
+        : null;
 
     const [existing] = await pool.query(
       'SELECT id FROM atendimentos_ubs WHERE ubs_id = ? AND especialidade_id = ?',
@@ -103,14 +108,14 @@ atendimentosRouter.post('/', async (req, res, next) => {
       targetId = existing[0].id;
       statusCode = 200;
       await pool.query(
-        'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ? WHERE id = ?',
-        [...days, statusAtendimento, targetId]
+        'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?, aviso_flag = ? WHERE id = ?',
+        [...days, statusAtendimento, avisoFlag, targetId]
       );
     } else {
       statusCode = 201;
       const [result] = await pool.query(
-        'INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom, status_atendimento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [ubsId, espId, ...days, statusAtendimento]
+        'INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom, status_atendimento, aviso_flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [ubsId, espId, ...days, statusAtendimento, avisoFlag]
       );
       targetId = result.insertId;
     }
@@ -139,7 +144,7 @@ atendimentosRouter.put('/:id', async (req, res, next) => {
     const body = req.body;
 
     await pool.query(
-      'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ? WHERE id = ?',
+      'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?, aviso_flag = ? WHERE id = ?',
       [
         body.seg !== undefined ? (body.seg ? 1 : 0) : Number(atual.seg),
         body.ter !== undefined ? (body.ter ? 1 : 0) : Number(atual.ter),
@@ -151,6 +156,11 @@ atendimentosRouter.put('/:id', async (req, res, next) => {
         body.status_atendimento !== undefined
           ? String(body.status_atendimento).trim() || 'Atendimento normal'
           : atual.status_atendimento || 'Atendimento normal',
+        body.aviso_flag !== undefined
+          ? body.aviso_flag && String(body.aviso_flag).trim() !== ''
+            ? String(body.aviso_flag).trim()
+            : null
+          : atual.aviso_flag || null,
         id,
       ]
     );

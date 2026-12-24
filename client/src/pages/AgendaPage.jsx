@@ -1,9 +1,32 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Calendar, CalendarX2, CheckCircle2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  CalendarX2,
+  CheckCircle2,
+  Flag,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import Modal from '../components/Modal';
 import { api } from '../services/api';
 
 const DEFAULT_STATUS = 'Atendimento normal';
+
+const AVISO_FLAGS = [
+  { label: 'Sem atendimento presencial', tone: 'badge-red' },
+  { label: 'Atendimento suspenso', tone: 'badge-red' },
+  { label: 'Atendimento somente com agendamento', tone: 'badge-orange' },
+  { label: 'Atendimento exclusivo para determinado público', tone: 'badge-purple' },
+  { label: 'Alteração no horário de funcionamento', tone: 'badge-blue' },
+];
+
+function getFlagTone(flag) {
+  const found = AVISO_FLAGS.find((f) => f.label === flag);
+  return found ? found.tone : 'badge-orange';
+}
 
 const DAYS = [
   { key: 'seg', label: 'Seg' },
@@ -23,6 +46,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
   const [form, setForm] = useState({
     especialidade_id: '',
     status_atendimento: '',
+    aviso_flag: '',
     seg: true,
     ter: true,
     qua: true,
@@ -45,7 +69,8 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
       return (
         (a.especialidade_nome || '').toLowerCase().includes(q) ||
         (a.especialidade_descricao || '').toLowerCase().includes(q) ||
-        (a.status_atendimento || '').toLowerCase().includes(q)
+        (a.status_atendimento || '').toLowerCase().includes(q) ||
+        (a.aviso_flag || '').toLowerCase().includes(q)
       );
     });
   }, [atendimentos, search, selectedEsp]);
@@ -54,6 +79,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
     setForm({
       especialidade_id: especialidades[0]?.id ? String(especialidades[0].id) : '',
       status_atendimento: '',
+      aviso_flag: '',
       seg: true,
       ter: true,
       qua: true,
@@ -69,6 +95,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
     setForm({
       especialidade_id: String(atend.especialidade_id),
       status_atendimento: atend.status_atendimento || '',
+      aviso_flag: atend.aviso_flag || '',
       seg: Boolean(Number(atend.seg)),
       ter: Boolean(Number(atend.ter)),
       qua: Boolean(Number(atend.qua)),
@@ -89,6 +116,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
         ubs_id: ubsId,
         especialidade_id: Number(form.especialidade_id),
         status_atendimento: form.status_atendimento.trim() || DEFAULT_STATUS,
+        aviso_flag: form.aviso_flag || null,
         seg: form.seg,
         ter: form.ter,
         qua: form.qua,
@@ -190,7 +218,18 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                       <Calendar size={20} />
                     </div>
                     <div>
-                      <span className="badge badge-purple">Especialidade ativa</span>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <span className="badge badge-purple">Especialidade ativa</span>
+                        {atend.aviso_flag && (
+                          <span
+                            className={`badge ${getFlagTone(atend.aviso_flag)}`}
+                            style={{ gap: 5 }}
+                          >
+                            <Flag size={12} />
+                            <span>{atend.aviso_flag}</span>
+                          </span>
+                        )}
+                      </div>
                       <h3 className="item-card-title">{atend.especialidade_nome}</h3>
                     </div>
                   </div>
@@ -292,6 +331,29 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="form-field">
+            <label>Identificador visual de alteração (Flag)</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`filter-chip ${form.aviso_flag === '' ? 'active-purple' : ''}`}
+                onClick={() => setForm({ ...form, aviso_flag: '' })}
+              >
+                Sem aviso
+              </button>
+              {AVISO_FLAGS.map((flag) => (
+                <button
+                  key={flag.label}
+                  type="button"
+                  className={`filter-chip ${form.aviso_flag === flag.label ? 'active-orange' : ''}`}
+                  onClick={() => setForm({ ...form, aviso_flag: flag.label })}
+                >
+                  {flag.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="form-field">
