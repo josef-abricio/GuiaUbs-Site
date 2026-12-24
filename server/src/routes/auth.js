@@ -5,7 +5,7 @@ import { verifyPassword } from '../helpers/auth.js';
 const router = Router();
 
 const PUBLIC_COLUMNS =
-  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`';
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`, responsavel';
 
 router.post('/login', async (req, res, next) => {
   try {

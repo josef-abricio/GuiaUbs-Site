@@ -24,6 +24,7 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ email, senha }) }),
 
   // UBS / Perfil / Admin
+  getAdminResumo: () => request('/ubs/resumo'),
   getAllUbs: () => request('/ubs'),
   getUbs: (id = 1) => request(`/ubs/${id}`),
   createUbs: (data) =>

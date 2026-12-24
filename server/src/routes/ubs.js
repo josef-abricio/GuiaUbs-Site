@@ -5,12 +5,40 @@ import { hashPassword } from '../helpers/auth.js';
 const router = Router();
 
 const UBS_COLUMNS =
-  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`';
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`, responsavel';
 
 function normalizeNivel(nivel) {
   const val = String(nivel ?? 'ubs').trim().toLowerCase();
   return val === 'administrador' ? 'administrador' : 'ubs';
 }
+
+router.get('/resumo', async (_req, res, next) => {
+  try {
+    const [[ubsStats]] = await pool.query(`
+      SELECT
+        COUNT(*) AS total_ubs,
+        SUM(CASE WHEN ativa = 1 THEN 1 ELSE 0 END) AS ubs_ativas,
+        SUM(CASE WHEN LOWER(\`nivel_permisão\`) = 'administrador' THEN 1 ELSE 0 END) AS total_admins
+      FROM ubs
+    `);
+    const [[campStats]] = await pool.query('SELECT COUNT(*) AS total FROM campanhas');
+    const [[vacStats]] = await pool.query('SELECT COUNT(*) AS total FROM vacinas');
+    const [[medStats]] = await pool.query('SELECT COUNT(*) AS total FROM medicamentos');
+    const [[atendStats]] = await pool.query('SELECT COUNT(*) AS total FROM atendimentos_ubs');
+
+    res.json({
+      total_ubs: Number(ubsStats?.total_ubs || 0),
+      ubs_ativas: Number(ubsStats?.ubs_ativas || 0),
+      total_admins: Number(ubsStats?.total_admins || 0),
+      total_campanhas: Number(campStats?.total || 0),
+      total_vacinas: Number(vacStats?.total || 0),
+      total_medicamentos: Number(medStats?.total || 0),
+      total_atendimentos: Number(atendStats?.total || 0),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/', async (_req, res, next) => {
   try {
@@ -47,6 +75,7 @@ router.post('/', async (req, res, next) => {
       email,
       senha,
       nivel_permisão,
+      responsavel,
     } = req.body;
 
     if (!nome || !bairro || !endereco || !telefone || !horario_funcionamento) {
@@ -75,8 +104,8 @@ router.post('/', async (req, res, next) => {
         : null;
 
     const [result] = await pool.query(
-      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`, responsavel)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         String(nome).trim(),
         String(bairro).trim(),
@@ -88,6 +117,7 @@ router.post('/', async (req, res, next) => {
         emailNorm,
         senhaHash,
         normalizeNivel(nivel_permisão),
+        responsavel ? String(responsavel).trim() : null,
       ]
     );
 
@@ -119,7 +149,7 @@ router.put('/:id', async (req, res, next) => {
 
     await pool.query(
       `UPDATE ubs
-       SET nome = ?, bairro = ?, endereco = ?, telefone = ?, horario_funcionamento = ?, imagem_url = ?, ativa = ?, email = ?, \`nivel_permisão\` = ?
+       SET nome = ?, bairro = ?, endereco = ?, telefone = ?, horario_funcionamento = ?, imagem_url = ?, ativa = ?, email = ?, \`nivel_permisão\` = ?, responsavel = ?
        WHERE id = ?`,
       [
         body.nome ?? atual.nome,
@@ -131,6 +161,11 @@ router.put('/:id', async (req, res, next) => {
         body.ativa !== undefined ? (body.ativa ? 1 : 0) : Number(atual.ativa),
         Object.prototype.hasOwnProperty.call(body, 'email') ? body.email : atual.email,
         novoNivel,
+        Object.prototype.hasOwnProperty.call(body, 'responsavel')
+          ? body.responsavel
+            ? String(body.responsavel).trim()
+            : null
+          : atual.responsavel,
         id,
       ]
     );

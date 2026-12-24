@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Mail, MapPin, Phone, PlusSquare } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone, PlusSquare, UserCheck } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
@@ -10,6 +10,7 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
     endereco: '',
     horario_funcionamento: '',
     email: '',
+    responsavel: '',
     ativa: true,
   });
   const [saving, setSaving] = useState(false);
@@ -23,6 +24,7 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
         endereco: ubs.endereco || '',
         horario_funcionamento: ubs.horario_funcionamento || '',
         email: ubs.email || '',
+        responsavel: ubs.responsavel || '',
         ativa: Number(ubs.ativa) === 1,
       });
     }
@@ -39,6 +41,7 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
         endereco: form.endereco.trim(),
         horario_funcionamento: form.horario_funcionamento.trim(),
         email: form.email.trim() || null,
+        responsavel: form.responsavel.trim() || null,
         ativa: form.ativa ? 1 : 0,
       });
       onUpdated(updated);
@@ -107,6 +110,16 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
             <div>
               <div className="perfil-info-label">E-mail institucional</div>
               <div className="perfil-info-val">{form.email || 'Não informado'}</div>
+            </div>
+          </div>
+
+          <div className="perfil-info-row">
+            <div className="icon-circle green" style={{ width: 36, height: 36 }}>
+              <UserCheck size={17} />
+            </div>
+            <div>
+              <div className="perfil-info-label">Responsável / Coordenação</div>
+              <div className="perfil-info-val">{form.responsavel || 'Não informado'}</div>
             </div>
           </div>
         </div>
@@ -184,6 +197,17 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
               required
               value={form.bairro}
               onChange={(e) => setForm({ ...form, bairro: e.target.value })}
+            />
+          </div>
+
+          <div className="form-field">
+            <label>Responsável / Gerente</label>
+            <input
+              type="text"
+              className="form-input"
+              value={form.responsavel}
+              onChange={(e) => setForm({ ...form, responsavel: e.target.value })}
+              placeholder="Nome do responsável"
             />
           </div>
 

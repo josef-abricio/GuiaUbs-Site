@@ -33,11 +33,12 @@ export async function ensureSchemaAndSeed() {
       ativa TINYINT(1) NOT NULL DEFAULT 1,
       email VARCHAR(150) NULL UNIQUE,
       senha VARCHAR(255) NULL,
-      \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs'
+      \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs',
+      responsavel VARCHAR(120) NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
-  // Garante que a coluna nivel_permisão e o tamanho de senha existam em bancos já criados
+  // Garante que a coluna nivel_permisão, responsavel e o tamanho de senha existam em bancos já criados
   await pool.query('ALTER TABLE ubs MODIFY COLUMN senha VARCHAR(255) NULL').catch(() => {});
   const [cols] = await pool.query('SHOW COLUMNS FROM ubs');
   const hasNivelPermisao = cols.some((c) => c.Field === 'nivel_permisão');
@@ -45,6 +46,10 @@ export async function ensureSchemaAndSeed() {
     await pool.query(
       "ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'"
     );
+  }
+  const hasResponsavel = cols.some((c) => c.Field === 'responsavel');
+  if (!hasResponsavel) {
+    await pool.query('ALTER TABLE ubs ADD COLUMN responsavel VARCHAR(120) NULL');
   }
 
   await pool.query(`
