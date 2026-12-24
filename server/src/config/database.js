@@ -16,10 +16,19 @@ const pool = mysql.createPool({
   charset: 'utf8mb4',
 });
 
-let schemaInitialized = false;
+let schemaPromise = null;
 
-export async function ensureSchemaAndSeed() {
-  if (schemaInitialized) return;
+export function ensureSchemaAndSeed() {
+  if (!schemaPromise) {
+    schemaPromise = runSchemaAndSeed().catch((err) => {
+      schemaPromise = null;
+      throw err;
+    });
+  }
+  return schemaPromise;
+}
+
+async function runSchemaAndSeed() {
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS ubs (
@@ -41,15 +50,21 @@ export async function ensureSchemaAndSeed() {
   // Garante que a coluna nivel_permisão, responsavel e o tamanho de senha existam em bancos já criados
   await pool.query('ALTER TABLE ubs MODIFY COLUMN senha VARCHAR(255) NULL').catch(() => {});
   const [cols] = await pool.query('SHOW COLUMNS FROM ubs');
-  const hasNivelPermisao = cols.some((c) => c.Field === 'nivel_permisão');
+  const hasNivelPermisao = cols.some((c) => c.Field.toLowerCase() === 'nivel_permisão');
   if (!hasNivelPermisao) {
-    await pool.query(
-      "ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'"
-    );
+    await pool
+      .query("ALTER TABLE ubs ADD COLUMN `nivel_permisão` VARCHAR(30) NOT NULL DEFAULT 'ubs'")
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
   }
-  const hasResponsavel = cols.some((c) => c.Field === 'responsavel');
+  const hasResponsavel = cols.some((c) => c.Field.toLowerCase() === 'responsavel');
   if (!hasResponsavel) {
-    await pool.query('ALTER TABLE ubs ADD COLUMN responsavel VARCHAR(120) NULL');
+    await pool
+      .query('ALTER TABLE ubs ADD COLUMN responsavel VARCHAR(120) NULL')
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
   }
 
   await pool.query(`
@@ -174,8 +189,6 @@ export async function ensureSchemaAndSeed() {
       await pool.query('INSERT INTO especialidades (nome, descricao) VALUES (?, ?)', [nome, descricao]);
     }
   }
-
-  schemaInitialized = true;
 }
 
 export default pool;
