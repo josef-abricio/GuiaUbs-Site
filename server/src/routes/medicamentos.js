@@ -34,8 +34,8 @@ router.post('/', async (req, res, next) => {
     }
 
     const [result] = await pool.query(
-      `INSERT INTO medicamentos (ubs_id, nome_comercial, status, principio_ativo, via_administracao, registro_anvisa, fabricante, lote_validade)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO medicamentos (ubs_id, nome_comercial, status, principio_ativo, via_administracao, registro_anvisa, fabricante, lote_validade, disponibilidade_local, caf_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         Number(body.ubs_id || 1),
         body.nome_comercial,
@@ -45,6 +45,8 @@ router.post('/', async (req, res, next) => {
         body.registro_anvisa ?? null,
         body.fabricante ?? null,
         body.lote_validade ?? null,
+        body.disponibilidade_local === 'caf' ? 'caf' : 'ubs',
+        body.caf_url ?? null,
       ]
     );
 
@@ -67,7 +69,7 @@ router.put('/:id', async (req, res, next) => {
 
     await pool.query(
       `UPDATE medicamentos
-       SET nome_comercial = ?, status = ?, principio_ativo = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?
+       SET nome_comercial = ?, status = ?, principio_ativo = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?, disponibilidade_local = ?, caf_url = ?
        WHERE id = ?`,
       [
         body.nome_comercial ?? atual.nome_comercial,
@@ -77,6 +79,12 @@ router.put('/:id', async (req, res, next) => {
         Object.prototype.hasOwnProperty.call(body, 'registro_anvisa') ? body.registro_anvisa : atual.registro_anvisa,
         Object.prototype.hasOwnProperty.call(body, 'fabricante') ? body.fabricante : atual.fabricante,
         Object.prototype.hasOwnProperty.call(body, 'lote_validade') ? body.lote_validade : atual.lote_validade,
+        Object.prototype.hasOwnProperty.call(body, 'disponibilidade_local')
+          ? body.disponibilidade_local === 'caf'
+            ? 'caf'
+            : 'ubs'
+          : atual.disponibilidade_local || 'ubs',
+        Object.prototype.hasOwnProperty.call(body, 'caf_url') ? body.caf_url : atual.caf_url,
         id,
       ]
     );

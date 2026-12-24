@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Pencil, Pill, Plus, Search, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Pill, Plus, Search, Trash2 } from 'lucide-react';
 import Modal from '../components/Modal';
 import { api } from '../services/api';
+
+const DEFAULT_CAF_URL = 'https://consultacaf.saude.gov.br';
 
 const EMPTY_FORM = {
   nome_comercial: '',
@@ -11,6 +13,8 @@ const EMPTY_FORM = {
   registro_anvisa: '',
   fabricante: '',
   lote_validade: '',
+  disponibilidade_local: 'ubs',
+  caf_url: DEFAULT_CAF_URL,
 };
 
 export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, notify }) {
@@ -25,16 +29,19 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
     const disp = medicamentos.filter((m) => (m.status || '').toLowerCase() === 'disponível').length;
     const baixo = medicamentos.filter((m) => (m.status || '').toLowerCase() === 'estoque baixo').length;
     const indisp = medicamentos.filter((m) => (m.status || '').toLowerCase() === 'indisponível').length;
-    return { todos: medicamentos.length, disp, baixo, indisp };
+    const caf = medicamentos.filter((m) => (m.disponibilidade_local || 'ubs') === 'caf').length;
+    return { todos: medicamentos.length, disp, baixo, indisp, caf };
   }, [medicamentos]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return medicamentos.filter((m) => {
       const st = (m.status || 'Disponível').toLowerCase();
+      const local = (m.disponibilidade_local || 'ubs').toLowerCase();
       if (filter === 'disponivel' && st !== 'disponível') return false;
       if (filter === 'baixo' && st !== 'estoque baixo') return false;
       if (filter === 'indisponivel' && st !== 'indisponível') return false;
+      if (filter === 'caf' && local !== 'caf') return false;
       if (!q) return true;
       return (
         (m.nome_comercial || '').toLowerCase().includes(q) ||
@@ -60,6 +67,8 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
       registro_anvisa: med.registro_anvisa || '',
       fabricante: med.fabricante || '',
       lote_validade: med.lote_validade || '',
+      disponibilidade_local: med.disponibilidade_local || 'ubs',
+      caf_url: med.caf_url || DEFAULT_CAF_URL,
     });
     setModalOpen(true);
   }
@@ -69,6 +78,7 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
     if (!form.nome_comercial.trim()) return;
     setSaving(true);
     try {
+      const isCaf = form.disponibilidade_local === 'caf';
       const payload = {
         ubs_id: ubsId,
         nome_comercial: form.nome_comercial.trim(),
@@ -78,6 +88,8 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
         registro_anvisa: form.registro_anvisa.trim() || null,
         fabricante: form.fabricante.trim() || null,
         lote_validade: form.lote_validade.trim() || null,
+        disponibilidade_local: isCaf ? 'caf' : 'ubs',
+        caf_url: isCaf ? form.caf_url.trim() || DEFAULT_CAF_URL : null,
       };
       if (editing) {
         await api.updateMedicamento(editing.id, payload);
@@ -176,6 +188,13 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
             >
               Indisponíveis ({counts.indisp})
             </button>
+            <button
+              type="button"
+              className={`filter-chip ${filter === 'caf' ? 'active-orange' : ''}`}
+              onClick={() => setFilter('caf')}
+            >
+              Exclusivo CAF ({counts.caf})
+            </button>
           </div>
         </div>
       </section>
@@ -200,53 +219,77 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
                 <tr>
                   <th>Medicamento</th>
                   <th>Apresentação / Via</th>
-                  <th>Fabricante / ANVISA</th>
+                  <th>Local de Disponibilidade</th>
                   <th>Status / Lote</th>
                   <th style={{ textAlign: 'right' }}>Ações</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((med) => (
-                  <tr key={med.id}>
-                    <td>
-                      <div className="med-name">{med.nome_comercial}</div>
-                      <div className="med-sub">{med.principio_ativo || 'Princípio ativo não informado'}</div>
-                    </td>
-                    <td>{med.via_administracao || 'Oral / Padrão'}</td>
-                    <td>
-                      <div>{med.fabricante || '—'}</div>
-                      {med.registro_anvisa && (
-                        <div className="med-sub">ANVISA: {med.registro_anvisa}</div>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`badge ${statusBadgeClass(med.status)}`}>
-                        {med.status || 'Disponível'}
-                      </span>
-                      {med.lote_validade && <div className="med-sub">{med.lote_validade}</div>}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 8 }}>
-                        <button
-                          type="button"
-                          className="btn-pill btn-neutral btn-sm"
-                          onClick={() => openEdit(med)}
-                        >
-                          <Pencil size={13} />
-                          <span>Editar</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-pill btn-danger-soft btn-sm"
-                          onClick={() => handleDelete(med)}
-                          aria-label={`Excluir ${med.nome_comercial}`}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((med) => {
+                  const isCaf = (med.disponibilidade_local || 'ubs') === 'caf';
+                  const cafHref = med.caf_url || DEFAULT_CAF_URL;
+                  return (
+                    <tr key={med.id}>
+                      <td>
+                        <div className="med-name">{med.nome_comercial}</div>
+                        <div className="med-sub">{med.principio_ativo || 'Princípio ativo não informado'}</div>
+                      </td>
+                      <td>{med.via_administracao || 'Oral / Padrão'}</td>
+                      <td>
+                        <span className={`badge ${isCaf ? 'badge-blue' : 'badge-green'}`}>
+                          {isCaf ? 'Exclusivo na CAF' : 'Disponível nesta UBS'}
+                        </span>
+                        {isCaf && (
+                          <div style={{ marginTop: 6 }}>
+                            <a
+                              href={cafHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                fontSize: 12.5,
+                                fontWeight: 600,
+                                color: 'var(--blue-primary)',
+                                textDecoration: 'none',
+                              }}
+                            >
+                              <span>Consultar na CAF</span>
+                              <ExternalLink size={13} />
+                            </a>
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`badge ${statusBadgeClass(med.status)}`}>
+                          {med.status || 'Disponível'}
+                        </span>
+                        {med.lote_validade && <div className="med-sub">{med.lote_validade}</div>}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 8 }}>
+                          <button
+                            type="button"
+                            className="btn-pill btn-neutral btn-sm"
+                            onClick={() => openEdit(med)}
+                          >
+                            <Pencil size={13} />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-pill btn-danger-soft btn-sm"
+                            onClick={() => handleDelete(med)}
+                            aria-label={`Excluir ${med.nome_comercial}`}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -294,6 +337,94 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
               placeholder="Ex.: Oral • Comprimido"
             />
           </div>
+
+          <div className="form-field full">
+            <label>Disponibilidade</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  border:
+                    form.disponibilidade_local === 'ubs'
+                      ? '1.5px solid var(--green-primary)'
+                      : '1px solid var(--border)',
+                  background:
+                    form.disponibilidade_local === 'ubs'
+                      ? 'var(--green-soft)'
+                      : 'var(--surface-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.disponibilidade_local === 'ubs'}
+                  onChange={() => setForm({ ...form, disponibilidade_local: 'ubs' })}
+                />
+                <span>Disponível nesta UBS</span>
+              </label>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  border:
+                    form.disponibilidade_local === 'caf'
+                      ? '1.5px solid var(--blue-primary)'
+                      : '1px solid var(--border)',
+                  background:
+                    form.disponibilidade_local === 'caf'
+                      ? 'var(--blue-soft)'
+                      : 'var(--surface-muted)',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={form.disponibilidade_local === 'caf'}
+                  onChange={() => setForm({ ...form, disponibilidade_local: 'caf' })}
+                />
+                <span>Disponível exclusivamente na CAF</span>
+              </label>
+            </div>
+          </div>
+
+          {form.disponibilidade_local === 'caf' && (
+            <div className="form-field full">
+              <label>Link do sistema de consulta da CAF</label>
+              <input
+                type="url"
+                className="form-input"
+                value={form.caf_url}
+                onChange={(e) => setForm({ ...form, caf_url: e.target.value })}
+                placeholder={DEFAULT_CAF_URL}
+              />
+              <a
+                href={form.caf_url || DEFAULT_CAF_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  marginTop: 6,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'var(--blue-primary)',
+                  textDecoration: 'none',
+                }}
+              >
+                <ExternalLink size={14} />
+                <span>Acessar sistema de consulta da CAF</span>
+              </a>
+            </div>
+          )}
 
           <div className="form-field full">
             <label>Princípio ativo</label>
