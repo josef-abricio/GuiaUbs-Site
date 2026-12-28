@@ -27,6 +27,7 @@ export const api = {
   getAdminResumo: () => request('/ubs/resumo'),
   getAllUbs: () => request('/ubs'),
   getUbs: (id = 1) => request(`/ubs/${id}`),
+  getUbsByCodigo: (codigo) => request(`/ubs/codigo/${encodeURIComponent(codigo)}`),
   createUbs: (data) =>
     request('/ubs', { method: 'POST', body: JSON.stringify(data) }),
   updateUbs: (id, data) =>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Clock, Mail, MapPin, Phone, PlusSquare, UserCheck } from 'lucide-react';
+import { Clock, Mail, MapPin, Phone, PlusSquare, QrCode, UserCheck } from 'lucide-react';
+import UbsQrModal from '../components/UbsQrModal';
 import { api } from '../services/api';
 
 export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
@@ -14,6 +15,7 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
     ativa: true,
   });
   const [saving, setSaving] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   useEffect(() => {
     if (ubs) {
@@ -54,7 +56,8 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
   }
 
   return (
-    <section className="perfil-grid">
+    <>
+      <section className="perfil-grid">
       {/* Left summary card */}
       <aside className="card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -123,6 +126,16 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
             </div>
           </div>
         </div>
+
+        <button
+          type="button"
+          className="btn-pill btn-purple"
+          style={{ width: '100%', justifyContent: 'center', marginTop: 16 }}
+          onClick={() => setQrOpen(true)}
+        >
+          <QrCode size={16} />
+          <span>QR Code da unidade</span>
+        </button>
       </aside>
 
       {/* Right edit form card */}
@@ -233,5 +246,12 @@ export default function PerfilPage({ ubs, onUpdated, onBack, notify }) {
         </form>
       </div>
     </section>
+
+      <UbsQrModal
+        ubs={qrOpen ? ubs : null}
+        onClose={() => setQrOpen(false)}
+        notify={notify}
+      />
+    </>
   );
 }

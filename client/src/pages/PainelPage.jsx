@@ -3,8 +3,10 @@ import {
   Calendar,
   ChevronRight,
   Clock,
+  Download,
   Megaphone,
   Pill,
+  Smartphone,
   Stethoscope,
   Syringe,
   Users,
@@ -232,6 +234,81 @@ export default function PainelPage({
           </div>
         </section>
       )}
+
+      {/* Download do aplicativo das UBS */}
+      <section
+        className="card"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 18,
+          background: 'linear-gradient(135deg, #eef6f0 0%, #ffffff 60%)',
+          borderColor: '#cfe3d3',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 14,
+            flex: '1 1 360px',
+            minWidth: 0,
+          }}
+        >
+          <div
+            className="icon-circle green"
+            style={{ width: 48, height: 48, flexShrink: 0 }}
+          >
+            <Smartphone size={23} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <h2 className="section-title" style={{ margin: 0 }}>
+                Aplicativo GuiaUBS para as UBS
+              </h2>
+              <span className="badge badge-green">Android • APK</span>
+            </div>
+            <p
+              style={{
+                margin: '6px 0 0',
+                fontSize: 13.5,
+                color: 'var(--text-muted)',
+                lineHeight: 1.5,
+                maxWidth: 680,
+              }}
+            >
+              Baixe o aplicativo das equipes da UBS para gerenciar campanhas,
+              agenda, vacinas e medicamentos, além de exibir e compartilhar o
+              QR Code da unidade. Ao instalar no celular, permita a instalação
+              de aplicativos de fontes desconhecidas.
+            </p>
+          </div>
+        </div>
+
+        <a
+          href="/downloads/GuiaUBS.apk"
+          download="GuiaUBS.apk"
+          className="btn-pill btn-green"
+          style={{
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+            padding: '12px 22px',
+            flexShrink: 0,
+          }}
+        >
+          <Download size={18} />
+          <span>Baixar APK das UBS</span>
+        </a>
+      </section>
 
       {/* Lower 2-Column Section */}
       <section className="dashboard-lower">

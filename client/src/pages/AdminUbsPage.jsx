@@ -6,6 +6,7 @@ import {
   Pencil,
   PlusCircle,
   Power,
+  QrCode,
   Search,
   Shield,
   Trash2,
@@ -13,6 +14,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import Modal from '../components/Modal';
+import UbsQrModal from '../components/UbsQrModal';
 import { api } from '../services/api';
 
 const EMPTY_CREATE_FORM = {
@@ -59,6 +61,9 @@ export default function AdminUbsPage({ currentUser, notify, activeArea, onChange
   // Formulário de cadastrar UBS
   const [form, setForm] = useState(EMPTY_CREATE_FORM);
   const [creating, setCreating] = useState(false);
+
+  // Modal de QR Code da unidade
+  const [qrTarget, setQrTarget] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -454,6 +459,15 @@ export default function AdminUbsPage({ currentUser, notify, activeArea, onChange
                               <button
                                 type="button"
                                 className="btn-pill btn-neutral btn-sm"
+                                onClick={() => setQrTarget(item)}
+                                title="Ver QR Code da unidade"
+                              >
+                                <QrCode size={13} />
+                                <span>QR Code</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-pill btn-neutral btn-sm"
                                 onClick={() => openPasswordModal(item)}
                                 title="Alterar senha de acesso"
                               >
@@ -821,6 +835,12 @@ export default function AdminUbsPage({ currentUser, notify, activeArea, onChange
           </div>
         </form>
       </Modal>
+
+      <UbsQrModal
+        ubs={qrTarget}
+        onClose={() => setQrTarget(null)}
+        notify={notify}
+      />
     </>
   );
 }

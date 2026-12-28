@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { hashPassword } from '../helpers/auth.js';
+import { ensureUbsPublicCodes } from '../helpers/publicCode.js';
 
 dotenv.config();
 
@@ -43,7 +44,8 @@ async function runSchemaAndSeed() {
       email VARCHAR(150) NULL UNIQUE,
       senha VARCHAR(255) NULL,
       \`nivel_permisão\` VARCHAR(30) NOT NULL DEFAULT 'ubs',
-      responsavel VARCHAR(120) NULL
+      responsavel VARCHAR(120) NULL,
+      codigo_publico VARCHAR(64) NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 
@@ -261,6 +263,8 @@ async function runSchemaAndSeed() {
       await pool.query('INSERT INTO especialidades (nome, descricao) VALUES (?, ?)', [nome, descricao]);
     }
   }
+
+  await ensureUbsPublicCodes(pool);
 }
 
 export default pool;

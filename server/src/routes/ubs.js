@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import pool from '../config/database.js';
 import { hashPassword } from '../helpers/auth.js';
+import { generateUniqueUbsPublicCode } from '../helpers/publicCode.js';
 
 const router = Router();
 
 const UBS_COLUMNS =
-  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`, responsavel';
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, `nivel_permisão`, responsavel, codigo_publico';
+const PUBLIC_UBS_COLUMNS =
+  'id, nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, codigo_publico';
 
 function normalizeNivel(nivel) {
   const val = String(nivel ?? 'ubs').trim().toLowerCase();
@@ -40,9 +43,45 @@ router.get('/resumo', async (_req, res, next) => {
   }
 });
 
-router.get('/', async (_req, res, next) => {
+router.get('/codigo/:codigo', async (req, res, next) => {
   try {
-    const [rows] = await pool.query(`SELECT ${UBS_COLUMNS} FROM ubs ORDER BY id ASC`);
+    const codigo = String(req.params.codigo || '').trim();
+    if (!codigo) {
+      return res.status(400).json({ erro: 'Código da unidade é obrigatório.' });
+    }
+    const [rows] = await pool.query(
+      `SELECT ${PUBLIC_UBS_COLUMNS} FROM ubs WHERE codigo_publico = ? LIMIT 1`,
+      [codigo]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ erro: 'Unidade não encontrada para este QR Code.' });
+    }
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/', async (req, res, next) => {
+  try {
+    const q = String(req.query.q ?? '').trim();
+    const ativaParam = String(req.query.ativa ?? '').trim().toLowerCase();
+    const conditions = [];
+    const params = [];
+
+    if (ativaParam === '1' || ativaParam === 'true') {
+      conditions.push('ativa = 1');
+    }
+    if (q) {
+      conditions.push('(nome LIKE ? OR bairro LIKE ?)');
+      params.push(`%${q}%`, `%${q}%`);
+    }
+
+    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [rows] = await pool.query(
+      `SELECT ${UBS_COLUMNS} FROM ubs ${whereSql} ORDER BY id ASC`,
+      params
+    );
     res.json(rows);
   } catch (err) {
     next(err);
@@ -103,9 +142,11 @@ router.post('/', async (req, res, next) => {
         ? hashPassword(String(senha))
         : null;
 
+    const codigoPublico = await generateUniqueUbsPublicCode(pool, nome);
+
     const [result] = await pool.query(
-      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`, responsavel)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO ubs (nome, bairro, endereco, telefone, horario_funcionamento, imagem_url, ativa, email, senha, \`nivel_permisão\`, responsavel, codigo_publico)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         String(nome).trim(),
         String(bairro).trim(),
@@ -118,6 +159,7 @@ router.post('/', async (req, res, next) => {
         senhaHash,
         normalizeNivel(nivel_permisão),
         responsavel ? String(responsavel).trim() : null,
+        codigoPublico,
       ]
     );
 

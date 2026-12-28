@@ -9,6 +9,7 @@ import AgendaPage from './pages/AgendaPage';
 import VacinasPage from './pages/VacinasPage';
 import MedicamentosPage from './pages/MedicamentosPage';
 import PerfilPage from './pages/PerfilPage';
+import VincularPage from './pages/VincularPage';
 import { api } from './services/api';
 
 const SESSION_KEY = 'guiaubs_user';
@@ -124,6 +125,19 @@ export default function App() {
     }
     return list;
   }, [vacinas, medicamentos]);
+
+  const isVincularPage =
+    typeof window !== 'undefined' &&
+    window.location.pathname.replace(/\/+$/, '') === '/vincular';
+
+  if (isVincularPage) {
+    return (
+      <>
+        <VincularPage />
+        {toast && <div className="toast">{toast}</div>}
+      </>
+    );
+  }
 
   if (!user) {
     return (
