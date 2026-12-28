@@ -145,14 +145,6 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
     return JS_DAY_TO_KEY[dt.getDay()];
   }, [selectedDayKey]);
 
-  const selectedWeekBounds = useMemo(() => {
-    const [y, m, d] = selectedDayKey.split('-').map(Number);
-    const selected = new Date(y, m - 1, d);
-    const weekStart = new Date(y, m - 1, d - selected.getDay());
-    const weekEnd = new Date(y, m - 1, d + (6 - selected.getDay()));
-    return { start: toDateKey(weekStart), end: toDateKey(weekEnd) };
-  }, [selectedDayKey]);
-
   const selectedDayAtendimentos = useMemo(() => {
     return filtered.filter((a) => Number(a[selectedWeekdayKey]) === 1);
   }, [filtered, selectedWeekdayKey]);
@@ -510,9 +502,8 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                 if (!cell) return <div key={`empty-${idx}`} style={{ minHeight: 58 }} />;
                 const isSelected = selectedDayKey === cell.key;
                 const isToday = todayKey === cell.key;
-                const inSelectedWeek =
-                  cell.key >= selectedWeekBounds.start && cell.key <= selectedWeekBounds.end;
-                const dayAtends = inSelectedWeek
+                const fromSelectedDay = cell.key >= selectedDayKey;
+                const dayAtends = fromSelectedDay
                   ? filtered.filter((a) => Number(a[cell.weekdayKey]) === 1)
                   : [];
                 const hasFlag = dayAtends.some((a) => Boolean(a.aviso_flag));
