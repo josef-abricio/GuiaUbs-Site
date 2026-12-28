@@ -9,10 +9,8 @@ const EMPTY_FORM = {
   nome_comercial: '',
   status: 'Disponível',
   principio_ativo: '',
+  dosagem: '',
   via_administracao: '',
-  registro_anvisa: '',
-  fabricante: '',
-  lote_validade: '',
   disponibilidade_local: 'ubs',
   caf_url: DEFAULT_CAF_URL,
 };
@@ -46,7 +44,7 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
       return (
         (m.nome_comercial || '').toLowerCase().includes(q) ||
         (m.principio_ativo || '').toLowerCase().includes(q) ||
-        (m.fabricante || '').toLowerCase().includes(q)
+        (m.dosagem || '').toLowerCase().includes(q)
       );
     });
   }, [medicamentos, search, filter]);
@@ -63,10 +61,8 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
       nome_comercial: med.nome_comercial || '',
       status: med.status || 'Disponível',
       principio_ativo: med.principio_ativo || '',
+      dosagem: med.dosagem || '',
       via_administracao: med.via_administracao || '',
-      registro_anvisa: med.registro_anvisa || '',
-      fabricante: med.fabricante || '',
-      lote_validade: med.lote_validade || '',
       disponibilidade_local: med.disponibilidade_local || 'ubs',
       caf_url: med.caf_url || DEFAULT_CAF_URL,
     });
@@ -84,10 +80,8 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
         nome_comercial: form.nome_comercial.trim(),
         status: form.status,
         principio_ativo: form.principio_ativo.trim() || null,
+        dosagem: form.dosagem.trim() || null,
         via_administracao: form.via_administracao.trim() || null,
-        registro_anvisa: form.registro_anvisa.trim() || null,
-        fabricante: form.fabricante.trim() || null,
-        lote_validade: form.lote_validade.trim() || null,
         disponibilidade_local: isCaf ? 'caf' : 'ubs',
         caf_url: isCaf ? form.caf_url.trim() || DEFAULT_CAF_URL : null,
       };
@@ -218,9 +212,9 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
               <thead>
                 <tr>
                   <th>Medicamento</th>
-                  <th>Apresentação / Via</th>
+                  <th>Dosagem / Via</th>
                   <th>Local de Disponibilidade</th>
-                  <th>Status / Lote</th>
+                  <th>Status</th>
                   <th style={{ textAlign: 'right' }}>Ações</th>
                 </tr>
               </thead>
@@ -234,7 +228,10 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
                         <div className="med-name">{med.nome_comercial}</div>
                         <div className="med-sub">{med.principio_ativo || 'Princípio ativo não informado'}</div>
                       </td>
-                      <td>{med.via_administracao || 'Oral / Padrão'}</td>
+                      <td>
+                        <div>{med.dosagem || '—'}</div>
+                        <div className="med-sub">{med.via_administracao || 'Oral / Padrão'}</div>
+                      </td>
                       <td>
                         <span className={`badge ${isCaf ? 'badge-blue' : 'badge-green'}`}>
                           {isCaf ? 'Exclusivo na CAF' : 'Disponível nesta UBS'}
@@ -265,7 +262,6 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
                         <span className={`badge ${statusBadgeClass(med.status)}`}>
                           {med.status || 'Disponível'}
                         </span>
-                        {med.lote_validade && <div className="med-sub">{med.lote_validade}</div>}
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', gap: 8 }}>
@@ -426,7 +422,7 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
             </div>
           )}
 
-          <div className="form-field full">
+          <div className="form-field">
             <label>Princípio ativo</label>
             <input
               type="text"
@@ -438,35 +434,13 @@ export default function MedicamentosPage({ ubsId = 1, medicamentos, onRefresh, n
           </div>
 
           <div className="form-field">
-            <label>Fabricante</label>
+            <label>Dosagem</label>
             <input
               type="text"
               className="form-input"
-              value={form.fabricante}
-              onChange={(e) => setForm({ ...form, fabricante: e.target.value })}
-              placeholder="Ex.: Farmanguinhos"
-            />
-          </div>
-
-          <div className="form-field">
-            <label>Registro ANVISA</label>
-            <input
-              type="text"
-              className="form-input"
-              value={form.registro_anvisa}
-              onChange={(e) => setForm({ ...form, registro_anvisa: e.target.value })}
-              placeholder="Ex.: 123456789"
-            />
-          </div>
-
-          <div className="form-field full">
-            <label>Lote e validade</label>
-            <input
-              type="text"
-              className="form-input"
-              value={form.lote_validade}
-              onChange={(e) => setForm({ ...form, lote_validade: e.target.value })}
-              placeholder="Ex.: Lote L2025-A • Val. 12/2026"
+              value={form.dosagem}
+              onChange={(e) => setForm({ ...form, dosagem: e.target.value })}
+              placeholder="Ex.: 50mg / 500mg"
             />
           </div>
 

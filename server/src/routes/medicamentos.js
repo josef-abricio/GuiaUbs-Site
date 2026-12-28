@@ -34,13 +34,14 @@ router.post('/', async (req, res, next) => {
     }
 
     const [result] = await pool.query(
-      `INSERT INTO medicamentos (ubs_id, nome_comercial, status, principio_ativo, via_administracao, registro_anvisa, fabricante, lote_validade, disponibilidade_local, caf_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO medicamentos (ubs_id, nome_comercial, status, principio_ativo, dosagem, via_administracao, registro_anvisa, fabricante, lote_validade, disponibilidade_local, caf_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         Number(body.ubs_id || 1),
         body.nome_comercial,
         body.status ?? 'Disponível',
         body.principio_ativo ?? null,
+        body.dosagem ?? null,
         body.via_administracao ?? null,
         body.registro_anvisa ?? null,
         body.fabricante ?? null,
@@ -69,12 +70,13 @@ router.put('/:id', async (req, res, next) => {
 
     await pool.query(
       `UPDATE medicamentos
-       SET nome_comercial = ?, status = ?, principio_ativo = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?, disponibilidade_local = ?, caf_url = ?
+       SET nome_comercial = ?, status = ?, principio_ativo = ?, dosagem = ?, via_administracao = ?, registro_anvisa = ?, fabricante = ?, lote_validade = ?, disponibilidade_local = ?, caf_url = ?
        WHERE id = ?`,
       [
         body.nome_comercial ?? atual.nome_comercial,
         body.status ?? atual.status,
         Object.prototype.hasOwnProperty.call(body, 'principio_ativo') ? body.principio_ativo : atual.principio_ativo,
+        Object.prototype.hasOwnProperty.call(body, 'dosagem') ? body.dosagem : atual.dosagem,
         Object.prototype.hasOwnProperty.call(body, 'via_administracao') ? body.via_administracao : atual.via_administracao,
         Object.prototype.hasOwnProperty.call(body, 'registro_anvisa') ? body.registro_anvisa : atual.registro_anvisa,
         Object.prototype.hasOwnProperty.call(body, 'fabricante') ? body.fabricante : atual.fabricante,
