@@ -72,6 +72,13 @@ function formatBrDate(dateKey) {
   return `${d}/${m}/${y}`;
 }
 
+function buildWeekdaysState(activeDayKey) {
+  return DAYS.reduce(
+    (state, day) => ({ ...state, [day.key]: day.key === activeDayKey }),
+    {}
+  );
+}
+
 export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, onRefresh, notify }) {
   const [search, setSearch] = useState('');
   const [selectedEsp, setSelectedEsp] = useState('Todas');
@@ -157,13 +164,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
       status_atendimento: '',
       aviso_flag: '',
       informacoes_adicionais: '',
-      seg: true,
-      ter: true,
-      qua: true,
-      qui: true,
-      sex: true,
-      sab: false,
-      dom: false,
+      ...buildWeekdaysState(selectedWeekdayKey),
     });
     setModalOpen(true);
   }
@@ -502,8 +503,8 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                 if (!cell) return <div key={`empty-${idx}`} style={{ minHeight: 58 }} />;
                 const isSelected = selectedDayKey === cell.key;
                 const isToday = todayKey === cell.key;
-                const fromSelectedDay = cell.key >= selectedDayKey;
-                const dayAtends = fromSelectedDay
+                const fromToday = cell.key >= todayKey;
+                const dayAtends = fromToday
                   ? filtered.filter((a) => Number(a[cell.weekdayKey]) === 1)
                   : [];
                 const hasFlag = dayAtends.some((a) => Boolean(a.aviso_flag));
