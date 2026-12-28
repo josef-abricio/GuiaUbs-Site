@@ -79,6 +79,16 @@ function buildWeekdaysState(activeDayKey) {
   );
 }
 
+function getStartDateKey(atend) {
+  return atend?.data_inicio ? String(atend.data_inicio).slice(0, 10) : '';
+}
+
+function atendimentoOccursOn(atend, dateKey, weekdayKey) {
+  if (Number(atend[weekdayKey]) !== 1) return false;
+  const startDate = getStartDateKey(atend);
+  return !startDate || startDate <= dateKey;
+}
+
 export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, onRefresh, notify }) {
   const [search, setSearch] = useState('');
   const [selectedEsp, setSelectedEsp] = useState('Todas');
@@ -96,6 +106,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
     status_atendimento: '',
     aviso_flag: '',
     informacoes_adicionais: '',
+    data_inicio: '',
     seg: true,
     ter: true,
     qua: true,
@@ -153,8 +164,10 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
   }, [selectedDayKey]);
 
   const selectedDayAtendimentos = useMemo(() => {
-    return filtered.filter((a) => Number(a[selectedWeekdayKey]) === 1);
-  }, [filtered, selectedWeekdayKey]);
+    return filtered.filter((a) =>
+      atendimentoOccursOn(a, selectedDayKey, selectedWeekdayKey)
+    );
+  }, [filtered, selectedDayKey, selectedWeekdayKey]);
 
   const todayKey = toDateKey(new Date());
 
@@ -164,6 +177,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
       status_atendimento: '',
       aviso_flag: '',
       informacoes_adicionais: '',
+      data_inicio: selectedDayKey,
       ...buildWeekdaysState(selectedWeekdayKey),
     });
     setModalOpen(true);
@@ -175,6 +189,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
       status_atendimento: atend.status_atendimento || '',
       aviso_flag: atend.aviso_flag || '',
       informacoes_adicionais: atend.informacoes_adicionais || '',
+      data_inicio: getStartDateKey(atend),
       seg: Boolean(Number(atend.seg)),
       ter: Boolean(Number(atend.ter)),
       qua: Boolean(Number(atend.qua)),
@@ -197,6 +212,7 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
         status_atendimento: form.status_atendimento.trim() || DEFAULT_STATUS,
         aviso_flag: form.aviso_flag.trim() || null,
         informacoes_adicionais: form.informacoes_adicionais.trim() || null,
+        data_inicio: form.data_inicio || selectedDayKey,
         seg: form.seg,
         ter: form.ter,
         qua: form.qua,
@@ -313,7 +329,9 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
 
         <div className="item-card-footer">
           <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-            Dias de atendimento semanal
+            {getStartDateKey(atend)
+              ? `A partir de ${formatBrDate(getStartDateKey(atend))} · Dias de atendimento semanal`
+              : 'Dias de atendimento semanal'}
           </span>
           <div className="item-card-actions">
             <button
@@ -503,10 +521,9 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
                 if (!cell) return <div key={`empty-${idx}`} style={{ minHeight: 58 }} />;
                 const isSelected = selectedDayKey === cell.key;
                 const isToday = todayKey === cell.key;
-                const fromToday = cell.key >= todayKey;
-                const dayAtends = fromToday
-                  ? filtered.filter((a) => Number(a[cell.weekdayKey]) === 1)
-                  : [];
+                const dayAtends = filtered.filter((a) =>
+                  atendimentoOccursOn(a, cell.key, cell.weekdayKey)
+                );
                 const hasFlag = dayAtends.some((a) => Boolean(a.aviso_flag));
 
                 return (
@@ -683,6 +700,20 @@ export default function AgendaPage({ ubsId = 1, atendimentos, especialidades, on
               onChange={(e) => setForm({ ...form, informacoes_adicionais: e.target.value })}
               placeholder="Ex.: Trazer cartão do SUS, atendimento por ordem de chegada..."
             />
+          </div>
+
+          <div className="form-field">
+            <label>Data de início</label>
+            <input
+              type="date"
+              className="form-input"
+              required
+              value={form.data_inicio}
+              onChange={(e) => setForm({ ...form, data_inicio: e.target.value })}
+            />
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+              O agendamento aparece no calendário a partir desta data.
+            </span>
           </div>
 
           <div className="form-field">

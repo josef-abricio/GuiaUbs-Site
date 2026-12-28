@@ -95,6 +95,30 @@ async function runSchemaAndSeed() {
         if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
       });
   }
+  const hasDataInicio = atendCols.some((c) => c.Field.toLowerCase() === 'data_inicio');
+  if (!hasDataInicio) {
+    await pool
+      .query('ALTER TABLE atendimentos_ubs ADD COLUMN data_inicio DATE NULL')
+      .catch((err) => {
+        if (err?.code !== 'ER_DUP_FIELDNAME') throw err;
+      });
+    const dateSourceCol = atendCols.some((c) => c.Field.toLowerCase() === 'criado_em')
+      ? 'criado_em'
+      : atendCols.some((c) => c.Field.toLowerCase() === 'atualizado_em')
+        ? 'atualizado_em'
+        : null;
+    if (dateSourceCol) {
+      await pool
+        .query(
+          `UPDATE atendimentos_ubs SET data_inicio = DATE(${dateSourceCol}) WHERE data_inicio IS NULL`
+        )
+        .catch(() => {});
+    } else {
+      await pool
+        .query('UPDATE atendimentos_ubs SET data_inicio = CURDATE() WHERE data_inicio IS NULL')
+        .catch(() => {});
+    }
+  }
 
   const [campCols] = await pool.query('SHOW COLUMNS FROM campanhas');
   const campAdds = [
@@ -153,6 +177,7 @@ async function runSchemaAndSeed() {
       status_atendimento VARCHAR(150) NOT NULL DEFAULT 'Atendimento normal',
       aviso_flag VARCHAR(120) NULL,
       informacoes_adicionais TEXT NULL,
+      data_inicio DATE NULL,
       CONSTRAINT fk_atend_ubs FOREIGN KEY (ubs_id) REFERENCES ubs(id) ON DELETE CASCADE,
       CONSTRAINT fk_atend_esp FOREIGN KEY (especialidade_id) REFERENCES especialidades(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

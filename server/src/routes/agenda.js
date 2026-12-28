@@ -4,6 +4,30 @@ import pool from '../config/database.js';
 export const especialidadesRouter = Router();
 export const atendimentosRouter = Router();
 
+function todayDateKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function normalizeDateOnly(value) {
+  if (!value) return null;
+  const str = String(value).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const [y, m, d] = str.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (
+    dt.getFullYear() !== y ||
+    dt.getMonth() !== m - 1 ||
+    dt.getDate() !== d
+  ) {
+    return null;
+  }
+  return str;
+}
+
 especialidadesRouter.get('/', async (_req, res, next) => {
   try {
     const [rows] = await pool.query('SELECT id, nome, descricao FROM especialidades ORDER BY nome ASC');
@@ -55,6 +79,7 @@ atendimentosRouter.get('/', async (req, res, next) => {
         a.status_atendimento,
         a.aviso_flag,
         a.informacoes_adicionais,
+        DATE_FORMAT(a.data_inicio, '%Y-%m-%d') AS data_inicio,
         e.nome AS especialidade_nome,
         e.descricao AS especialidade_descricao
        FROM atendimentos_ubs a
@@ -100,6 +125,7 @@ atendimentosRouter.post('/', async (req, res, next) => {
       body.informacoes_adicionais && String(body.informacoes_adicionais).trim() !== ''
         ? String(body.informacoes_adicionais).trim()
         : null;
+    const dataInicio = normalizeDateOnly(body.data_inicio) || todayDateKey();
 
     const [existing] = await pool.query(
       'SELECT id FROM atendimentos_ubs WHERE ubs_id = ? AND especialidade_id = ?',
@@ -113,20 +139,29 @@ atendimentosRouter.post('/', async (req, res, next) => {
       targetId = existing[0].id;
       statusCode = 200;
       await pool.query(
-        'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?, aviso_flag = ?, informacoes_adicionais = ? WHERE id = ?',
-        [...days, statusAtendimento, avisoFlag, informacoesAdicionais, targetId]
+        'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?, aviso_flag = ?, informacoes_adicionais = ?, data_inicio = ? WHERE id = ?',
+        [...days, statusAtendimento, avisoFlag, informacoesAdicionais, dataInicio, targetId]
       );
     } else {
       statusCode = 201;
       const [result] = await pool.query(
-        'INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom, status_atendimento, aviso_flag, informacoes_adicionais) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [ubsId, espId, ...days, statusAtendimento, avisoFlag, informacoesAdicionais]
+        'INSERT INTO atendimentos_ubs (ubs_id, especialidade_id, seg, ter, qua, qui, sex, sab, dom, status_atendimento, aviso_flag, informacoes_adicionais, data_inicio) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          ubsId,
+          espId,
+          ...days,
+          statusAtendimento,
+          avisoFlag,
+          informacoesAdicionais,
+          dataInicio,
+        ]
       );
       targetId = result.insertId;
     }
 
     const [rows] = await pool.query(
-      `SELECT a.*, e.nome AS especialidade_nome, e.descricao AS especialidade_descricao
+      `SELECT a.*, DATE_FORMAT(a.data_inicio, '%Y-%m-%d') AS data_inicio,
+        e.nome AS especialidade_nome, e.descricao AS especialidade_descricao
        FROM atendimentos_ubs a
        INNER JOIN especialidades e ON e.id = a.especialidade_id
        WHERE a.id = ?`,
@@ -149,7 +184,7 @@ atendimentosRouter.put('/:id', async (req, res, next) => {
     const body = req.body;
 
     await pool.query(
-      'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?, aviso_flag = ?, informacoes_adicionais = ? WHERE id = ?',
+      'UPDATE atendimentos_ubs SET seg = ?, ter = ?, qua = ?, qui = ?, sex = ?, sab = ?, dom = ?, status_atendimento = ?, aviso_flag = ?, informacoes_adicionais = ?, data_inicio = ? WHERE id = ?',
       [
         body.seg !== undefined ? (body.seg ? 1 : 0) : Number(atual.seg),
         body.ter !== undefined ? (body.ter ? 1 : 0) : Number(atual.ter),
@@ -171,12 +206,17 @@ atendimentosRouter.put('/:id', async (req, res, next) => {
             ? String(body.informacoes_adicionais).trim()
             : null
           : atual.informacoes_adicionais || null,
+        normalizeDateOnly(body.data_inicio) ||
+          (atual.data_inicio
+            ? String(atual.data_inicio).slice(0, 10)
+            : todayDateKey()),
         id,
       ]
     );
 
     const [rows] = await pool.query(
-      `SELECT a.*, e.nome AS especialidade_nome, e.descricao AS especialidade_descricao
+      `SELECT a.*, DATE_FORMAT(a.data_inicio, '%Y-%m-%d') AS data_inicio,
+        e.nome AS especialidade_nome, e.descricao AS especialidade_descricao
        FROM atendimentos_ubs a
        INNER JOIN especialidades e ON e.id = a.especialidade_id
        WHERE a.id = ?`,
