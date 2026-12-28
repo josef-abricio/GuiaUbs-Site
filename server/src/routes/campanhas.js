@@ -31,8 +31,8 @@ router.post('/', async (req, res, next) => {
     const [result] = await pool.query(
       `INSERT INTO campanhas (
         ubs_id, titulo, descricao, localizacao, data_inicio, data_fim, imagem_url,
-        publico_alvo, horario_realizacao, servicos_ofertados, atividades_disponiveis, publicada
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        publico_alvo, horario_realizacao, servicos_ofertados, atividades_disponiveis, categoria_flag, publicada
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         Number(body.ubs_id || 1),
         body.titulo,
@@ -45,6 +45,9 @@ router.post('/', async (req, res, next) => {
         body.horario_realizacao ?? null,
         body.servicos_ofertados ?? null,
         body.atividades_disponiveis ?? null,
+        body.categoria_flag && String(body.categoria_flag).trim() !== ''
+          ? String(body.categoria_flag).trim()
+          : 'Campanha',
         body.publicada !== undefined ? (body.publicada ? 1 : 0) : 0,
       ]
     );
@@ -84,7 +87,7 @@ router.put('/:id', async (req, res, next) => {
     await pool.query(
       `UPDATE campanhas
        SET titulo = ?, descricao = ?, localizacao = ?, data_inicio = ?, data_fim = ?, imagem_url = ?,
-           publico_alvo = ?, horario_realizacao = ?, servicos_ofertados = ?, atividades_disponiveis = ?, publicada = ?
+           publico_alvo = ?, horario_realizacao = ?, servicos_ofertados = ?, atividades_disponiveis = ?, categoria_flag = ?, publicada = ?
        WHERE id = ?`,
       [
         body.titulo ?? atual.titulo,
@@ -103,6 +106,11 @@ router.put('/:id', async (req, res, next) => {
         Object.prototype.hasOwnProperty.call(body, 'atividades_disponiveis')
           ? body.atividades_disponiveis
           : atual.atividades_disponiveis,
+        Object.prototype.hasOwnProperty.call(body, 'categoria_flag')
+          ? body.categoria_flag && String(body.categoria_flag).trim() !== ''
+            ? String(body.categoria_flag).trim()
+            : 'Campanha'
+          : atual.categoria_flag || 'Campanha',
         body.publicada !== undefined ? (body.publicada ? 1 : 0) : Number(atual.publicada),
         id,
       ]

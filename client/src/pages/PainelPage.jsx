@@ -193,7 +193,7 @@ export default function PainelPage({
                         fontWeight: 600,
                       }}
                     >
-                      Campanha de saúde
+                      {camp.categoria_flag || 'Campanha de saúde'}
                     </span>
                     <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <Clock size={13} />

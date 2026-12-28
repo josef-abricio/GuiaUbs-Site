@@ -3,6 +3,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Flag,
   ImagePlus,
   ListChecks,
   MapPin,
@@ -18,8 +19,18 @@ import {
 import Modal from '../components/Modal';
 import { api } from '../services/api';
 
+const CATEGORIA_FLAGS = [
+  'Campanha',
+  'Evento',
+  'Corrida',
+  'Encontro',
+  'Ação pontual',
+  'Comunicado geral',
+];
+
 const EMPTY_FORM = {
   titulo: '',
+  categoria_flag: 'Campanha',
   descricao: '',
   localizacao: 'UBS Santa Luzia',
   data_inicio: '',
@@ -86,6 +97,7 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
       if (!q) return true;
       return (
         (c.titulo || '').toLowerCase().includes(q) ||
+        (c.categoria_flag || '').toLowerCase().includes(q) ||
         (c.descricao || '').toLowerCase().includes(q) ||
         (c.localizacao || '').toLowerCase().includes(q) ||
         (c.publico_alvo || '').toLowerCase().includes(q) ||
@@ -104,6 +116,7 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
     setEditing(camp);
     setForm({
       titulo: camp.titulo || '',
+      categoria_flag: camp.categoria_flag || 'Campanha',
       descricao: camp.descricao || '',
       localizacao: camp.localizacao || 'UBS Santa Luzia',
       data_inicio: camp.data_inicio || '',
@@ -139,6 +152,7 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
       const payload = {
         ubs_id: ubsId,
         titulo: form.titulo.trim(),
+        categoria_flag: form.categoria_flag.trim() || 'Campanha',
         descricao: form.descricao.trim() || 'Descrição sobre a campanha.',
         localizacao: form.localizacao.trim() || 'UBS Santa Luzia',
         data_inicio: form.data_inicio.trim() || null,
@@ -196,8 +210,10 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
               <Megaphone size={22} />
             </div>
             <div>
-              <h2>Campanhas da Unidade</h2>
-              <p>Publique, edite e acompanhe as ações de saúde divulgadas no aplicativo da comunidade.</p>
+              <h2>Campanhas, Avisos e Informes</h2>
+              <p>
+                Publique eventos, campanhas, corridas, encontros, ações pontuais e comunicados gerais para a comunidade.
+              </p>
             </div>
           </div>
 
@@ -295,9 +311,15 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
                         <Megaphone size={20} />
                       </div>
                       <div>
-                        <span className={`badge ${isAtiva ? 'badge-green' : 'badge-purple'}`}>
-                          {isAtiva ? 'Ativa' : 'Rascunho'}
-                        </span>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                          <span className={`badge ${isAtiva ? 'badge-green' : 'badge-purple'}`}>
+                            {isAtiva ? 'Ativa' : 'Rascunho'}
+                          </span>
+                          <span className="badge badge-blue" style={{ gap: 4 }}>
+                            <Flag size={11} />
+                            <span>{camp.categoria_flag || 'Campanha'}</span>
+                          </span>
+                        </div>
                         <h3 className="item-card-title">{camp.titulo}</h3>
                       </div>
                     </div>
@@ -408,15 +430,39 @@ export default function CampanhasPage({ ubsId = 1, campanhas, onRefresh, notify 
       >
         <form onSubmit={handleSubmit} className="form-grid-2">
           <div className="form-field full">
-            <label>Título da campanha</label>
+            <label>Título do comunicado / campanha</label>
             <input
               type="text"
               className="form-input"
               required
               value={form.titulo}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
-              placeholder="Ex.: Vacinação contra Influenza"
+              placeholder="Ex.: Vacinação contra Influenza, Corrida da Saúde..."
             />
+          </div>
+
+          <div className="form-field full">
+            <label>Classificação / Identificador (Flag)</label>
+            <input
+              type="text"
+              className="form-input"
+              maxLength={80}
+              value={form.categoria_flag}
+              onChange={(e) => setForm({ ...form, categoria_flag: e.target.value })}
+              placeholder="Digite um identificador ou escolha abaixo..."
+            />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+              {CATEGORIA_FLAGS.map((flag) => (
+                <button
+                  key={flag}
+                  type="button"
+                  className={`filter-chip ${form.categoria_flag === flag ? 'active-green' : ''}`}
+                  onClick={() => setForm({ ...form, categoria_flag: flag })}
+                >
+                  {flag}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="form-field full">
