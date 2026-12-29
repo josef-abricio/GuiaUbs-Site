@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { hashPassword } from '../helpers/auth.js';
@@ -5,14 +8,32 @@ import { ensureUbsPublicCodes } from '../helpers/publicCode.js';
 
 dotenv.config();
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const sslEnabled = String(process.env.DB_SSL || '').trim().toLowerCase() === 'true';
+const sslCaPath = process.env.DB_SSL_CA
+  ? path.isAbsolute(process.env.DB_SSL_CA)
+    ? process.env.DB_SSL_CA
+    : path.resolve(__dirname, '..', '..', process.env.DB_SSL_CA)
+  : path.resolve(__dirname, '..', '..', 'certs', 'tidb-ca.pem');
+const sslConfig = sslEnabled
+  ? {
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: true,
+      ...(fs.existsSync(sslCaPath) ? { ca: fs.readFileSync(sslCaPath) } : {}),
+    }
+  : undefined;
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 3306),
   database: process.env.DB_NAME || 'guiaubs',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASS !== undefined ? process.env.DB_PASS : '123',
+  ssl: sslConfig,
   waitForConnections: true,
   connectionLimit: 10,
+  maxIdle: 10,
+  idleTimeout: 5 * 60 * 1000,
   queueLimit: 0,
   charset: 'utf8mb4',
 });
